@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="?attr/colorSurface"
     android:orientation="vertical">
 
     <FrameLayout
@@ -28,7 +28,7 @@
         app:itemActiveIndicatorStyle="@style/Wuad.NavIndicator"
         app:itemIconSize="22dp"
         app:itemIconTint="@color/nav_item"
-        app:itemRippleColor="@color/accent_soft"
+        app:itemRippleColor="?attr/colorPrimaryContainer"
         app:itemTextColor="@color/nav_item"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/nav_bottom" />

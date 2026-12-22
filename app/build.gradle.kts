@@ -12,8 +12,8 @@ android {
         applicationId = "app.wuad"
         minSdk = 26
         targetSdk = 35
-        versionCode = 86
-        versionName = "0.4.76"
+        versionCode = 87
+        versionName = "0.5.0"
         ndk {
             abiFilters += listOf("arm64-v8a")
         }

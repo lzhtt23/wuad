@@ -16,11 +16,14 @@ import app.wuad.core.ClashConfig
 import app.wuad.core.EventStore
 import app.wuad.core.MihomoApi
 import app.wuad.core.MihomoEngine
+import app.wuad.core.NetMode
+import app.wuad.core.NetworkSwitch
 import app.wuad.core.Prefs
 import app.wuad.dns.WuadDnsServer
 import app.wuad.ui.MainActivity
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
 class WuadVpnService : VpnService() {
@@ -54,12 +57,24 @@ class WuadVpnService : VpnService() {
 
     override fun onRevoke() {
         stopTunnel()
+        // 系统撤销 VPN：清掉"想开 VPN"的标记，避免下次 onResume 按 routeOn=true 反复请求授权；
+        // dnsOn 保持用户选择（DNS-only 重开仍需一次系统授权，由 NetworkSwitch 正常发起）。
+        Prefs.vpnWanted = false
+        Prefs.routeOn = false
+        NetworkSwitch.onSystemRevoke()
         stopSelf()
     }
 
     private fun startTunnel() {
         stopTunnel()
-        val full = Prefs.routeOn
+        val target = NetworkSwitch.desired()
+        if (target == NetMode.OFF) {
+            current.set(NetMode.OFF)
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
+        val full = target == NetMode.VPN_FULL
         val builder = Builder()
             .setSession(getString(R.string.app_name))
             .setMtu(1500)
@@ -118,8 +133,9 @@ class WuadVpnService : VpnService() {
         }
         tun = fd
         running.set(true)
+        current.set(target)
         watchUnderlying()
-        if (Prefs.dnsOn) {
+        if (target == NetMode.DNS_ONLY) {
             try {
                 WuadDnsServer.start()
                 EventStore.add("sys", "DNS 服务器 :${WuadDnsServer.PORT}", "广告域 0.0.0.0，其余转上游")
@@ -131,11 +147,11 @@ class WuadVpnService : VpnService() {
             val gen = bootGen.get()
             val rawFd = fd.fd
             thread(name = "mihomo-boot", isDaemon = true) { bootEngine(rawFd, gen) }
-            EventStore.add("sys", "隧道已开启", "分流走 mihomo · DNS 不进规则 REJECT")
+            EventStore.add("sys", "VPN 全隧道已开启", "mihomo 接管 · 广告走 wuad-dns-ads 规则")
         } else {
             loop = DnsTunLoop(fd)
             loop?.start()
-            EventStore.add("sys", "DNS 过滤已开启", "UDP/TCP 53 + IPv6，流量走网卡")
+            EventStore.add("sys", "DNS 接管中", "UDP/TCP 53 + IPv6，流量走网卡")
         }
     }
 
@@ -150,10 +166,8 @@ class WuadVpnService : VpnService() {
             EventStore.add("sys", "mihomo 已启动 pid=${MihomoEngine.pid}", comboHint())
             return
         }
-        EventStore.add("sys", "mihomo 没起来，回退 DNS 隧道", MihomoEngine.lastError)
-        val pfd = tun ?: return
-        loop = DnsTunLoop(pfd)
-        loop?.start()
+        // VPN_FULL 下绝不启动 WuadDnsServer，因此没有 DNS-only 回退；如实记录错误，模式仍由状态机决定。
+        EventStore.add("sys", "mihomo 没起来", MihomoEngine.lastError)
     }
 
     private fun applyUnderlying(builder: Builder? = null) {
@@ -216,6 +230,7 @@ class WuadVpnService : VpnService() {
     private fun stopTunnel() {
         bootGen.incrementAndGet()
         running.set(false)
+        current.set(NetMode.OFF)
         dropUnderlying()
         WuadDnsServer.stop()
         MihomoEngine.stop()
@@ -255,6 +270,10 @@ class WuadVpnService : VpnService() {
         const val ACTION_STOP = "app.wuad.STOP_VPN"
         const val ACTION_RELOAD = "app.wuad.RELOAD_VPN"
         val running = AtomicBoolean(false)
+        private val current = AtomicReference(NetMode.OFF)
+
+        /** 服务实际运行模式；未运行或隧道未建立时为 OFF。 */
+        fun currentMode(): NetMode = if (running.get()) current.get() else NetMode.OFF
 
         fun start(ctx: Context) {
             val i = Intent(ctx, WuadVpnService::class.java)

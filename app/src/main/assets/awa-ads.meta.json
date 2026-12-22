@@ -1,0 +1,14 @@
+{
+  "repo": "TG-Twilight/AWAvenue-Ads-Rule",
+  "repoUrl": "https://github.com/TG-Twilight/AWAvenue-Ads-Rule",
+  "file": "AWAvenue-Ads-Rule.txt",
+  "branch": "main",
+  "commit": "b70d71b65b83e0c152641bb6bb4dcf5375e286b7",
+  "commitDate": "2026-12-02T03:21:56Z",
+  "license": "GPL-3.0",
+  "licenseFile": "licenses/AWAvenue-Ads-Rule.LICENSE",
+  "sha256": "a49cc55c3f4e446b0cbb486914c231317261b93be3d8f1b38bb45d3a85f3ee5c",
+  "bytes": 23775,
+  "ruleLines": 984,
+  "fetchedAt": "2026-12-22T11:00:58Z"
+}

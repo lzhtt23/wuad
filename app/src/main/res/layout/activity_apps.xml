@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="?attr/colorSurface"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -17,7 +17,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="点右侧循环：跟随规则 / 代理 / 直连 / 排除。排除=不进隧道。改排除要重开网络栈。"
-        android:textColor="@color/muted"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="13sp" />
 
     <EditText
@@ -28,8 +28,8 @@
         android:background="@drawable/bg_card"
         android:hint="搜索应用名或包名"
         android:padding="12dp"
-        android:textColor="@color/text"
-        android:textColorHint="@color/muted"
+        android:textColor="?attr/colorOnSurface"
+        android:textColorHint="?attr/colorOnSurfaceVariant"
         android:textSize="14sp" />
 
     <androidx.recyclerview.widget.RecyclerView

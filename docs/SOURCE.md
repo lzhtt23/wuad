@@ -43,6 +43,8 @@ wuad-android/
 | `WuadApp.kt` | Application，初始化存储 |
 | **VPN** | |
 | `vpn/WuadVpnService.kt` | 唯一隧道、保活、排除本应用和「排除」名单 |
+| `core/NetworkSwitch.kt` | DNS-only / VPN 全隧道互斥接管状态机与授权回滚 |
+| `core/DnsRuleSync.kt` | DNS 规则变化 → 重写 `wuad-dns-ads` provider → 按需重载 VPN |
 | `vpn/DnsTunLoop.kt` | DNS-only 时在隧道里转发 53 |
 | `vpn/DnsTcp.kt` | DNS TCP |
 | **DNS** | |
@@ -78,6 +80,18 @@ wuad-android/
 | `core/GkdGroups.kt` | 规则组 |
 | `core/Json5Lite.kt` | json5 |
 | `core/SplashHunt.kt` | 开屏辅助 |
+| `core/GkdSourceStore.kt` | 内置 GKD 社区源元数据、离线快照合并与启用状态 |
+
+## 内置资源（`app/src/main/assets/`）
+
+| 文件 | 来源 / 说明 |
+| --- | --- |
+| `awa-ads.txt` | 秋风广告规则 `TG-Twilight/AWAvenue-Ads-Rule` 原样快照（GPL-3.0） |
+| `licenses/AWAvenue-Ads-Rule.LICENSE` | 上游 GPL-3.0 许可证原文 |
+| `awa-ads.meta.json` | 秋风快照的 commit / 日期 / sha256 |
+| `gkd-rules.json` | Lin-arm 默认订阅紧凑快照 |
+| `gkd/dear-ded.json`、`gkd/664873568.json`、`gkd/ltt2077.json` | 三个社区 GKD 源离线快照 |
+| `gkd/sources.json` | GKD 源元数据（仓库 / 作者 / commit / 日期 / 规则数 / license 声明） |
 | **界面** | |
 | `ui/MainActivity.kt` | 底栏四页 |
 | `ui/HomeFragment.kt` | 首页开关、KPI、分流卡片 |

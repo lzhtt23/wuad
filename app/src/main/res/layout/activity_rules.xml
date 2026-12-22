@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="?attr/colorSurface"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -16,9 +16,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
-        <RadioButton android:id="@+id/tabDns" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" android:text="anti-AD" android:textColor="@color/text" />
-        <RadioButton android:id="@+id/tabGkd" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="GKD" android:textColor="@color/text" />
-        <RadioButton android:id="@+id/tabRoute" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="分流" android:textColor="@color/text" />
+        <RadioButton android:id="@+id/tabDns" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" android:text="anti-AD" android:textColor="?attr/colorOnSurface" />
+        <RadioButton android:id="@+id/tabGkd" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="GKD" android:textColor="?attr/colorOnSurface" />
+        <RadioButton android:id="@+id/tabRoute" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="分流" android:textColor="?attr/colorOnSurface" />
     </RadioGroup>
 
     <TextView
@@ -26,7 +26,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:textColor="@color/muted"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="13sp" />
 
     <EditText
@@ -38,8 +38,8 @@
         android:hint="预置订阅地址"
         android:inputType="textUri"
         android:padding="12dp"
-        android:textColor="@color/text"
-        android:textColorHint="@color/muted"
+        android:textColor="?attr/colorOnSurface"
+        android:textColorHint="?attr/colorOnSurfaceVariant"
         android:textSize="12sp" />
 
     <LinearLayout
@@ -88,7 +88,7 @@
         android:background="@drawable/bg_card"
         android:padding="12dp"
         android:text="← 返回应用列表"
-        android:textColor="@color/text"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="14sp"
         android:visibility="gone" />
 
@@ -100,8 +100,8 @@
         android:background="@drawable/bg_card"
         android:hint="搜索规则"
         android:padding="12dp"
-        android:textColor="@color/text"
-        android:textColorHint="@color/muted" />
+        android:textColor="?attr/colorOnSurface"
+        android:textColorHint="?attr/colorOnSurfaceVariant" />
 
     <Button
         android:id="@+id/btnAdd"

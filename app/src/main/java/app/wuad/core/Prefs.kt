@@ -34,7 +34,8 @@ object Prefs {
         set(v) { sp.edit().putBoolean("skip", v).apply() }
 
     var routeOn: Boolean
-        get() = sp.getBoolean("route", true)
+        // 新安装默认 DNS-only（不再一打开就弹 VPN 授权）；已保存的 "route" 键值不受影响。
+        get() = sp.getBoolean("route", false)
         set(v) { sp.edit().putBoolean("route", v).apply() }
 
     var subUrl: String

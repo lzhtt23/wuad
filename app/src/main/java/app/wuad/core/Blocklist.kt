@@ -31,6 +31,9 @@ object Blocklist {
             }
         }
         if (!ate) eat(ctx, File(ctx.filesDir, "anti-ad.txt"), "anti-ad.txt", set)
+        // 内置秋风广告规则（TG-Twilight/AWAvenue-Ads-Rule，GPL-3.0）：无条件并入，
+        // 与订阅名单共享预置开关 / 放行 / 删除覆盖；搜索与计数自然覆盖。
+        loadAwa(ctx, set)
         hosts = set
         size.set(set.size)
         ready = true
@@ -71,6 +74,17 @@ object Blocklist {
             lines.forEach { line -> HostlistParse.host(line)?.let { set.add(it) } }
         }
     }
+
+    private fun loadAwa(ctx: Context, set: HashSet<String>) {
+        try {
+            ctx.assets.open(AWA_ASSET).bufferedReader().useLines { lines ->
+                set.addAll(HostlistParse.parseList(lines).blocked)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    const val AWA_ASSET = "awa-ads.txt"
 
     fun blocked(host: String): Boolean {
         if (!Prefs.dnsOn) return false

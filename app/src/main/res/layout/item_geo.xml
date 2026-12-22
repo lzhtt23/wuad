@@ -11,7 +11,7 @@
         android:id="@+id/title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/text"
+        android:textColor="?attr/colorOnSurface"
         android:textStyle="bold" />
 
     <TextView
@@ -19,7 +19,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:textColor="@color/muted"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="12sp" />
 
     <EditText
@@ -30,7 +30,7 @@
         android:background="@drawable/bg_card"
         android:inputType="textUri"
         android:padding="10dp"
-        android:textColor="@color/text"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="12sp" />
 
     <LinearLayout

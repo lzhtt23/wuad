@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg">
+    android:background="?attr/colorSurface">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="FLClash 那四个库：geoip.metadb、GeoLite2-ASN.mmdb、geoip.dat、geosite.dat。预置地址就是你给的 MetaCubeX latest。分流页 GEOSITE cn / GEOIP CN 共用 geosite.dat 和 geoip.dat，点「更新规则」会下载。下完必须重开网络栈才会写进内核。"
-            android:textColor="@color/muted"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
 
         <LinearLayout

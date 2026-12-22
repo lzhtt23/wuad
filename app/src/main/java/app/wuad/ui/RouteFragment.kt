@@ -7,13 +7,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import app.wuad.core.NetworkSwitch
 import app.wuad.core.Prefs
 import app.wuad.core.SubStore
 import app.wuad.databinding.FragRouteBinding
 import app.wuad.databinding.ItemDnsBinding
 import app.wuad.vpn.WuadVpnService
 
-class RouteFragment : Fragment() {
+class RouteFragment : Fragment(), NetworkAware {
     private var _b: FragRouteBinding? = null
     private val bind get() = _b!!
     private lateinit var rules: RulesPage
@@ -30,9 +31,10 @@ class RouteFragment : Fragment() {
         rules.attach()
         bind.swRoute.setOnCheckedChangeListener { _, on ->
             if (bindingSwitches) return@setOnCheckedChangeListener
-            Prefs.routeOn = on
+            val prep = NetworkSwitch.setVpn(requireContext(), on)
+            (activity as? MainActivity)?.applyNetwork(prep)
             Toast.makeText(requireContext(), if (on) "分流开" else "分流关", Toast.LENGTH_SHORT).show()
-            (activity as? MainActivity)?.syncNetwork()
+            onNetworkChanged()
         }
         bind.btnSubAdd.setOnClickListener {
             val item = SubStore.add(bind.subNewName.text.toString(), bind.subNewUrl.text.toString())
@@ -69,6 +71,13 @@ class RouteFragment : Fragment() {
     override fun onDestroyView() {
         _b = null
         super.onDestroyView()
+    }
+
+    override fun onNetworkChanged() {
+        if (_b == null) return
+        bindingSwitches = true
+        bind.swRoute.isChecked = Prefs.routeOn
+        bindingSwitches = false
     }
 
     private fun paintSubs() {

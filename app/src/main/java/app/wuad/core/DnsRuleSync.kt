@@ -18,7 +18,8 @@ object DnsRuleSync {
         } catch (_: Exception) {
             false
         }
-        if (changed && WuadVpnService.running.get()) {
+        // DNS_ONLY 下 WuadDnsServer 直接读内存 Blocklist，不需要重建隧道；只有 VPN 全隧道需要重载 provider。
+        if (changed && WuadVpnService.currentMode() == NetMode.VPN_FULL) {
             try {
                 WuadVpnService.reload(ctx)
             } catch (_: Exception) {

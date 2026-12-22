@@ -263,16 +263,21 @@ class PriorityLogicTest {
         assertFalse(ClashConfig.fakeIpFilterYaml(false).contains("geosite:cn"))
         val lines = ClashConfig.fakeIpFilterLines(true)
         assertEquals(lines.size, lines.distinct().size)
-        val ns = ClashConfig.nameserverYaml(true, "127.0.0.1:1053", "1.1.1.1", true)
-        assertTrue(ns.contains("- \"127.0.0.1:1053\""))
-        assertFalse(ns.contains("nameserver-policy"))
-        assertFalse(ns.contains("dns-query"))
-        assertFalse(ns.contains("1.1.1.1"))
-        assertFalse(ns.contains("223.5.5.5"))
-        val off = ClashConfig.nameserverYaml(false, "127.0.0.1:1053", "1.1.1.1", true)
-        assertFalse(off.contains("nameserver-policy"))
-        assertFalse(off.contains("1053"))
-        assertTrue(off.contains("- \"1.1.1.1\""))
+        // VPN 全隧道自带 DNS：默认海外 DoH 走 PROXY，国内走直连 DNS，不再指向独立 127.0.0.1:1053。
+        val ns = ClashConfig.nameserverYaml(true)
+        assertTrue(ns.contains("nameserver:"))
+        assertTrue(ns.contains("\"https://8.8.8.8/dns-query#PROXY\""))
+        assertTrue(ns.contains("\"https://1.1.1.1/dns-query#PROXY\""))
+        assertTrue(ns.contains("nameserver-policy:"))
+        assertTrue(ns.contains("\"geosite:cn,private\":"))
+        assertTrue(ns.contains("\"223.5.5.5\""))
+        assertTrue(ns.contains("\"119.29.29.29\""))
+        assertFalse(ns.contains("1053"))
+        assertFalse(ns.contains("127.0.0.1"))
+        val noGeo = ClashConfig.nameserverYaml(false)
+        assertTrue(noGeo.contains("\"+.cn\":"))
+        assertFalse(noGeo.contains("geosite:cn"))
+        assertFalse(noGeo.contains("1053"))
         assertTrue(ClashConfig.dnsHijackLines().contains("tcp://any:53"))
         assertTrue(ClashConfig.dnsHijackLines().contains("8.8.8.8:53"))
         assertTrue(ClashConfig.dnsHijackLines().contains("tcp://[2001:4860:4860::8888]:53"))
@@ -335,6 +340,124 @@ class PriorityLogicTest {
         assertTrue(yaml.contains("path: ./ruleset/${ClashConfig.DNS_ADS_PROVIDER}.txt"))
         assertEquals("", ClashConfig.dnsRuleProviderYaml(false))
         assertEquals("- RULE-SET,${ClashConfig.DNS_ADS_PROVIDER},REJECT", ClashConfig.dnsAdsRuleLine())
+    }
+
+    @Test
+    fun network_switch_desired_and_consent_rollback() {
+        assertEquals(NetMode.VPN_FULL, NetSwitchLogic.desired(routeOn = true, dnsOn = true))
+        // VPN 全隧道接管时 dnsOn=false 也仍是 VPN_FULL（广告规则照常生效）
+        assertEquals(NetMode.VPN_FULL, NetSwitchLogic.desired(routeOn = true, dnsOn = false))
+        assertEquals(NetMode.DNS_ONLY, NetSwitchLogic.desired(routeOn = false, dnsOn = true))
+        assertEquals(NetMode.OFF, NetSwitchLogic.desired(routeOn = false, dnsOn = false))
+
+        // 停止 VPN：DNS 还开着就转 DNS_ONLY，而不是退出服务
+        assertEquals(NetMode.DNS_ONLY, NetSwitchLogic.afterVpnStopped(dnsOn = true))
+        assertEquals(NetMode.OFF, NetSwitchLogic.afterVpnStopped(dnsOn = false))
+        assertEquals(NetMode.VPN_FULL, NetSwitchLogic.afterDnsChanged(routeOn = true, dnsOn = false))
+
+        // 授权被拒：回到切换前；没有切换前快照时回到最近成功状态；都没有则 OFF
+        val before = NetSwitchLogic.Pref(dnsOn = true, routeOn = false)
+        assertEquals(before, NetSwitchLogic.onDenied(before, null))
+        val lastGood = NetSwitchLogic.Pref(dnsOn = true, routeOn = true)
+        assertEquals(lastGood, NetSwitchLogic.onDenied(null, lastGood))
+        assertEquals(NetSwitchLogic.Pref(false, false), NetSwitchLogic.onDenied(null, null))
+        // 授权通过：保持目标 Prefs
+        val target = NetSwitchLogic.Pref(dnsOn = true, routeOn = true)
+        assertEquals(target, NetSwitchLogic.onGranted(target))
+        // 回滚到某快照后再推 desired：仍按该快照决定模式
+        assertEquals(NetMode.DNS_ONLY, NetSwitchLogic.desired(NetSwitchLogic.onDenied(before, null).routeOn, NetSwitchLogic.onDenied(before, null).dnsOn))
+    }
+
+    @Test
+    fun awa_rule_parse_supports_adguard_hosts_and_exceptions() {
+        val parsed = HostlistParse.parseList(
+            listOf(
+                "!Title: AWAvenue Ads Rule",
+                "[Adblock Plus]",
+                "# comment",
+                "",
+                "||ad.example.com^",
+                "@@||good.example.com^",
+                "plain.example.net",
+                "0.0.0.0 hosts.example.org",
+                "127.0.0.1 hosts2.example.org # inline",
+                "::1 hosts3.example.org",
+                "||mod.example.com^\$third-party",
+                "||path.example.com/ads^",
+                "*-ad.wtzw.com*",
+                "/regexp/",
+                "example.com##.ad",
+                "||good.example.com^",
+                "||sub.good.example.com^",
+                "||ads.example.com^|"
+            )
+        )
+        assertEquals(
+            setOf(
+                "ad.example.com", "plain.example.net", "hosts.example.org",
+                "hosts2.example.org", "hosts3.example.org", "ads.example.com"
+            ),
+            parsed.blocked
+        )
+        assertEquals(setOf("good.example.com"), parsed.exceptions)
+
+        assertEquals("ad.example.com", HostlistParse.host("||ad.example.com^"))
+        assertNull(HostlistParse.host("@@||good.example.com^"))
+        assertNull(HostlistParse.host("||mod.example.com^\$third-party"))
+        assertNull(HostlistParse.host("*-ad.wtzw.com*"))
+        assertNull(HostlistParse.host("example.com##.ad"))
+        assertEquals("good.example.com", HostlistParse.parseException("@@||good.example.com^"))
+
+        // 只有例外、没有拦截规则时不产出拦截项
+        assertTrue(HostlistParse.parseList(listOf("@@||only-good.example.com^")).blocked.isEmpty())
+    }
+
+    @Test
+    fun gkd_sources_merge_with_prefix_and_enabled_filter() {
+        val srcA = """
+            {"format":4,"rules":[
+              {"id":"com.a:0","pkg":"com.a","app":"A","group":"开屏广告","match":"[text='跳过']","enabled":true},
+              {"id":"com.b:0","pkg":"com.b","app":"B","group":"全局规则","match":"[text='跳']","enabled":false}
+            ]}
+        """.trimIndent()
+        val srcB = """
+            {"format":4,"rules":[
+              {"id":"com.a:0","pkg":"com.a","app":"A","group":"开屏广告","match":"[text='关闭']","enabled":true}
+            ]}
+        """.trimIndent()
+        val rowsA = GkdSourceLogic.readCompact(srcA, preset = true, prefix = "dear-ded")
+        val rowsB = GkdSourceLogic.readCompact(srcB, preset = true, prefix = "ltt2077")
+        assertEquals(listOf("dear-ded:com.a:0", "dear-ded:com.b:0"), rowsA.map { it.id })
+        assertTrue(rowsA.all { it.preset })
+        assertTrue(rowsA[0].enabled)
+        assertFalse(rowsA[1].enabled)
+        assertEquals("[text='关闭']", rowsB.single().match)
+
+        val per = listOf("dear-ded" to rowsA, "ltt2077" to rowsB)
+        // 默认关闭（启用集合为空）：不合并任何规则
+        assertTrue(GkdSourceLogic.merge(per, emptySet()).isEmpty())
+        assertEquals(rowsA, GkdSourceLogic.merge(per, setOf("dear-ded")))
+        val both = GkdSourceLogic.merge(per, setOf("dear-ded", "ltt2077"))
+        assertEquals(3, both.size)
+        assertEquals(
+            listOf("dear-ded:com.a:0", "dear-ded:com.b:0", "ltt2077:com.a:0"),
+            both.map { it.id }
+        )
+        // 已带前缀的 id 不会重复加前缀
+        assertEquals(
+            "ltt2077:com.a:0",
+            GkdSourceLogic.merge(listOf("ltt2077" to rowsB), setOf("ltt2077")).single().id
+        )
+
+        val meta = GkdSourceLogic.metadata(
+            """{"sources":[{"id":"dear-ded","name":"清净","author":"Dear-Ded","repoUrl":"https://github.com/Dear-Ded/gkd-subscription","description":"d","ruleCount":8076,"updatedAt":"2026-12-22","license":"MIT/GPL-3.0","bundled":true}]}"""
+        )
+        assertEquals(1, meta.size)
+        assertEquals("dear-ded", meta[0].id)
+        assertEquals("Dear-Ded", meta[0].author)
+        assertEquals(8076, meta[0].ruleCount)
+        assertEquals("2026-12-22", meta[0].updatedAt)
+        assertTrue(meta[0].bundled)
     }
 
     @Test

@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg">
+    android:background="?attr/colorSurface">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="DNS 上游"
-            android:textColor="@color/text"
+            android:textColor="?attr/colorOnSurface"
             android:textStyle="bold" />
 
         <TextView
@@ -27,7 +27,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="@color/muted"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
 
         <LinearLayout
@@ -44,8 +44,8 @@
             android:background="@drawable/bg_card"
             android:hint="自定义名称，例如 家里 DoH"
             android:padding="12dp"
-            android:textColor="@color/text"
-            android:textColorHint="@color/muted"
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
 
         <EditText
@@ -57,8 +57,8 @@
             android:hint="自定义地址：223.5.5.5 或 https://…/dns-query 或 tls://"
             android:inputType="textUri"
             android:padding="12dp"
-            android:textColor="@color/text"
-            android:textColorHint="@color/muted"
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
 
         <LinearLayout
@@ -85,7 +85,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="自定义拦截域名（一行一个）"
-            android:textColor="@color/text"
+            android:textColor="?attr/colorOnSurface"
             android:textStyle="bold" />
 
         <EditText
@@ -99,15 +99,15 @@
             android:inputType="textMultiLine"
             android:minLines="4"
             android:padding="12dp"
-            android:textColor="@color/text"
-            android:textColorHint="@color/muted" />
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="自定义放行（优先于 anti-AD）"
-            android:textColor="@color/text"
+            android:textColor="?attr/colorOnSurface"
             android:textStyle="bold" />
 
         <EditText
@@ -121,15 +121,15 @@
             android:inputType="textMultiLine"
             android:minLines="3"
             android:padding="12dp"
-            android:textColor="@color/text"
-            android:textColorHint="@color/muted" />
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="机场订阅（可多份，Clash / mihomo YAML）"
-            android:textColor="@color/text"
+            android:textColor="?attr/colorOnSurface"
             android:textStyle="bold" />
 
         <TextView
@@ -138,7 +138,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="多份会进同一个 PROXY 组，另有 AUTO 自动测速。"
-            android:textColor="@color/muted"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
 
         <LinearLayout
@@ -155,8 +155,8 @@
             android:background="@drawable/bg_card"
             android:hint="订阅名称，例如 主力"
             android:padding="12dp"
-            android:textColor="@color/text"
-            android:textColorHint="@color/muted"
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
 
         <EditText
@@ -168,8 +168,8 @@
             android:hint="https://… 订阅地址"
             android:inputType="textUri"
             android:padding="12dp"
-            android:textColor="@color/text"
-            android:textColorHint="@color/muted"
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
 
         <Button
@@ -182,7 +182,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="跳过分类"
-            android:textColor="@color/text"
+            android:textColor="?attr/colorOnSurface"
             android:textStyle="bold" />
 
         <TextView
@@ -190,7 +190,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="11 个分类在 GKD 页，跟正式 GKD 一样。默认只开「开屏广告」。"
-            android:textColor="@color/muted"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
@@ -199,7 +199,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="打开应用时检查 anti-AD / GKD / 分流订阅更新"
-            android:textColor="@color/text" />
+            android:textColor="?attr/colorOnSurface" />
 
         <Button
             android:id="@+id/btnSave"

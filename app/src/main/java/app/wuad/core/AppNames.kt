@@ -140,7 +140,7 @@ object AppNames {
     }
 
     private fun labelOfPackage(pkg: String): String {
-        if (pkg.isBlank() || pkg == "app.wuad") return if (pkg == "app.wuad") "无广告" else ""
+        if (pkg.isBlank() || pkg == "app.wuad") return if (pkg == "app.wuad") "kdclash" else ""
         val pm = app?.packageManager ?: return pkg
         return try {
             val ai = pm.getApplicationInfo(pkg, 0)

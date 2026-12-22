@@ -1,0 +1,68 @@
+{
+  "generatedAt": "2026-12-22T11:32:25Z",
+  "note": "规则版权归各上游作者及贡献者所有；本项目仅做离线快照与署名，不重新授权。",
+  "sources": [
+    {
+      "id": "lin-arm",
+      "name": "Lin-arm 默认订阅",
+      "author": "Lin-arm",
+      "repoUrl": "https://github.com/Lin-arm/GKD_subscription",
+      "description": "默认内置订阅，同源支持在线更新",
+      "ruleCount": 3934,
+      "updatedAt": "2026-12-20",
+      "license": "仓库未声明 SPDX 许可证；README 声明禁止在国内平台传播，仅供学习交流",
+      "bundled": true,
+      "snapshot": "gkd-rules.json",
+      "commit": "3c3d61062ae2b8b3040e9108a3c5b69ce5ab4828",
+      "upstreamVersion": 623
+    },
+    {
+      "id": "dear-ded",
+      "name": "清净",
+      "author": "Dear-Ded",
+      "repoUrl": "https://github.com/Dear-Ded/gkd-subscription",
+      "description": "社区聚合订阅（清净），规则量最大",
+      "ruleCount": 8076,
+      "updatedAt": "2026-12-22",
+      "license": "仓库未统一声明许可证；聚合来源含 MIT / GPL-3.0，其余以各原作者声明为准",
+      "bundled": true,
+      "snapshot": "gkd/dear-ded.json",
+      "commit": "c844b5467883afb243fff73e2b2ea5ecce01a144",
+      "upstreamVersion": 54,
+      "categorized": true,
+      "sha256": "0adfff41bea28a07e3cc24673f1db1fc7b49b032964e0be8236ad0d4fbbee482"
+    },
+    {
+      "id": "664873568",
+      "name": "664873568 订阅",
+      "author": "664873568",
+      "repoUrl": "https://github.com/664873568/gkd-subscription",
+      "description": "个人维护的 GKD 规则订阅，按应用拆分源文件",
+      "ruleCount": 2274,
+      "updatedAt": "2026-12-22",
+      "license": "仓库未声明许可证；版权归原作者，仅供学习交流",
+      "bundled": true,
+      "snapshot": "gkd/664873568.json",
+      "commit": "75f130f424724bcaa60449aa66ba2d1699aeabb2",
+      "upstreamVersion": 225,
+      "categorized": false,
+      "sha256": "d698ef9ed1c156cf9d4b2352dfd213433c96ef70f1a30a96240c411f264faec2"
+    },
+    {
+      "id": "ltt2077",
+      "name": "ltt2077 聚合",
+      "author": "ltt2077",
+      "repoUrl": "https://github.com/ltt2077/gkd-merged",
+      "description": "多来源聚合（ganlin / AIsouler / 言木七等），含来源声明",
+      "ruleCount": 7667,
+      "updatedAt": "2026-12-22",
+      "license": "仓库不统一重新授权；ganlin 来源 MIT，其余以各来源仓库说明为准",
+      "bundled": true,
+      "snapshot": "gkd/ltt2077.json",
+      "commit": "7e1bcb999ca20e670150c621297c5966668d3824",
+      "upstreamVersion": 4,
+      "categorized": true,
+      "sha256": "37eb2cdcae2362e138a863fd49a5bb897feb97512890282c3bc25276fd78a5b1"
+    }
+  ]
+}

@@ -23,14 +23,18 @@ object RuleStore {
     private val gkdDisabled = HashSet<String>()
     private val gkdEdits = HashMap<String, GkdItem>()
     private val gkdCustom = ArrayList<GkdItem>()
+    /** 已启用的内置社区源（除 lin-arm 外）合并后的规则 */
+    @Volatile private var communityItems: List<GkdItem> = emptyList()
 
     @Synchronized
     fun init(ctx: Context) {
         if (ready.get()) return
         app = ctx.applicationContext
+        GkdSourceStore.init(app)
         loadDnsOverlay()
         loadGkdPreset()
         loadGkdOverlay()
+        communityItems = try { GkdSourceStore.communityRules() } catch (_: Exception) { emptyList() }
         ready.set(true)
     }
 
@@ -39,6 +43,13 @@ object RuleStore {
 
     fun reloadGkdPreset() {
         loadGkdPreset()
+        bumpGkd()
+    }
+
+    /** 社区源开关变化后立刻重新合并（GkdSourceStore.setEnabled 调用）。 */
+    fun reloadCommunity() {
+        if (!::app.isInitialized) return
+        communityItems = try { GkdSourceStore.communityRules() } catch (_: Exception) { emptyList() }
         bumpGkd()
     }
 
@@ -136,6 +147,11 @@ object RuleStore {
                 val e = gkdEdits[p.id]
                 out.add(mergePreset(p, e))
             }
+        }
+        for (p in communityItems) {
+            if (p.id in gkdDeleted) continue
+            val e = gkdEdits[p.id]
+            out.add(if (e != null) mergePreset(p, e) else p.copy(enabled = p.enabled && p.id !in gkdDisabled))
         }
         out.addAll(gkdCustom.filter { !it.deleted })
         return out
@@ -311,34 +327,8 @@ object RuleStore {
         )
     }
 
-    private fun readItem(o: JSONObject, preset: Boolean, fallbackId: String): GkdItem {
-        return GkdItem(
-            o.optString("id", fallbackId),
-            o.optString("pkg"),
-            o.optString("app"),
-            o.optString("group"),
-            o.optString("match"),
-            preset,
-            o.optBoolean("enabled", false),
-            activity = o.optString("activity"),
-            action = o.optString("action", "click"),
-            delay = o.optInt("delay", 0),
-            matchTime = o.optInt("matchTime", 0),
-            actionMaximum = o.optInt("actionMaximum", 0),
-            resetMatch = o.optString("resetMatch"),
-            excludeActivity = o.optString("excludeActivity"),
-            excludeMatch = o.optString("excludeMatch"),
-            andMatch = o.optString("andMatch"),
-            disableIfGroup = o.optString("disableIfGroup"),
-            matchAnyApp = o.optBoolean("matchAnyApp", o.optString("pkg") == "*"),
-            matchLauncher = o.optBoolean("matchLauncher", false),
-            matchSystemApp = o.optBoolean("matchSystemApp", false),
-            denyApps = o.optString("denyApps"),
-            allowApps = o.optString("allowApps"),
-            ruleKey = o.optInt("ruleKey", 0),
-            preKeys = o.optString("preKeys")
-        )
-    }
+    private fun readItem(o: JSONObject, preset: Boolean, fallbackId: String): GkdItem =
+        GkdSourceLogic.readItem(o, preset, fallbackId)
 
     private fun loadGkdPreset() {
         gkdPreset.clear()

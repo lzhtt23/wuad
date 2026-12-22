@@ -1,15 +1,16 @@
-# 无广告
+# kdclash（原「无广告」）
 
-Android 侧载：一份 `VpnService` 同时做 **DNS 去广告**、**mihomo 分流**、**GKD 开屏跳过**。
+Android 侧载：一份 `VpnService` 在 **DNS 去广告** 与 **mihomo 全隧道代理** 之间互斥接管，另加 **GKD 开屏跳过**。
 
-当前版本 **0.4.76**（`versionCode` 86）。仅 **arm64-v8a**。
+当前版本 **0.5.0**（`versionCode` 87）。应用显示名 **kdclash**，`applicationId` 仍为 `app.wuad`（老用户可直接覆盖安装）。仅 **arm64-v8a**。
 
 公开时只发本目录 `wuad-android/`，源码对照见 [docs/SOURCE.md](docs/SOURCE.md)。
 
 > **Fork 改动（lzhtt23/wuad）**
-> - 界面按 FlClash 的暖深色 + 橙色强调、圆角卡片、悬浮底部 Dock 与轻量动效重做。
-> - **VPN 全隧道下 DNS 广告规则同样生效**：当前生效的 DNS 拦截域名（含 anti-AD / 秋风等自定义订阅、自定义拦截与放行）会同步导出为 mihomo 的 `wuad-dns-ads` 规则集并在分流前 `REJECT`；mihomo 的 DNS 也统一走本机过滤服务器 `127.0.0.1:1053`。规则启停、订阅更新、自定义修改都会触发同步，VPN 运行中内容变化时自动重载。
-> - 保留原 GKD 开屏跳过、GKD json5 订阅与秋风规则兼容能力。
+> - **0.5.0 互斥接管**：VPN 开着时由 mihomo 全隧道接管（独立 `WuadDnsServer` 不启动，广告由 `wuad-dns-ads` rule-provider 在分流前 `REJECT`，**即使 DNS 开关关着也照常生效**）；VPN 关掉而 DNS 开关还开着时自动转回 DNS-only 接管；两者都关才停止服务。VPN 全隧道下 mihomo 使用自带 DNS（fake-ip + 国内直连解析 + 海外 DoH 走 PROXY），不再依赖 `127.0.0.1:1053`。
+> - **内置秋风广告规则**：[TG-Twilight/AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) `main`（GPL-3.0，2026-12-02 快照，commit `b70d71b6`）随应用打包，DNS-only 与 VPN 全隧道共用同一份拦截集合。
+> - **GKD 内置社区规则**：在 Lin-arm 默认源之外，离线内置 Dear-Ded（清净）、664873568、ltt2077（聚合）三个近期活跃社区源，默认关闭、可在 GKD 页一键启用；保留 Lin-arm 在线更新。
+> - 界面按 FlClash 的信息架构与视觉语言重做（暖深色 + 橙色强调、大圆角卡片、悬浮 Dock、动态取色与日夜主题）。
 > - 本地构建前先执行 `python fetch_mihomo.py` 放入 `libmihomo.so`（该二进制按原 `.gitignore` 不提交）。
 
 ---
@@ -53,11 +54,15 @@ Android 只能挂一个 VPN。把 AdGuard DNS 保护、FLClash 分流、GKD 开�
 
 Android 只能挂一个 VPN。作者原先同时用 AdGuard DNS、FLClash、GKD，前两个互踢，所以合成这一份侧载应用。
 
-0.4.76 已实现：
+0.5.0 已实现：
+- DNS-only 与 VPN 全隧道互斥接管：VPN 关掉 DNS 自动接手，VPN 开启时 DNS-only 暂停
+- VPN 全隧道自带 DNS 与广告规则：mihomo fake-ip + 国内直连解析 + 海外 DoH 走 PROXY，`wuad-dns-ads` 规则集始终挂载
+- 内置秋风广告规则（AWAvenue-Ads-Rule，GPL-3.0）与三个 GKD 社区规则离线快照
 - DNS 去广告（anti-AD 默认；AdRules / 自定义可加；Peter Lowe 预置默认关；上游默认 223.5.5.5）
 - 可选 mihomo 分流（官方内核 v1.19.33，订阅 / 节点 / 规则 / 按 App）
 - 隧道 IPv6 默认关，避免 gvisor 直连 IPv6 失败拖慢国内 App
 - GKD 11 个官方分类，默认只开「开屏广告」
+- 应用显示名 kdclash，Material 3 日夜主题，Android 12+ 动态取色
 - 首页 KPI、日志、侧载引导；不做 HTTPS 中间人，无统计上报
 
 安装：侧载 APK → 按引导开无障碍、电池白名单、锁定最近任务。
@@ -65,7 +70,7 @@ Android 只能挂一个 VPN。作者原先同时用 AdGuard DNS、FLClash、GKD�
 ```
 
 
-底栏四页：**首页 / DNS / 分流 / GKD**。总开关拉起唯一的 VPN；DNS 与分流可单独关。跳过只吃无障碍，VPN 挂不挂都能点。
+底栏四页：**首页 / 网络 / GKD / 设置**；DNS 与 VPN 合并进「网络」面板（内部胶囊分段：概览 / DNS / 代理 / 配置 / 工具）。首页模式卡明确显示「DNS 接管中 / VPN 接管中 / 未开启」。跳过只吃无障碍，VPN 挂不挂都能点。
 
 ### 首页
 
@@ -77,8 +82,8 @@ Android 只能挂一个 VPN。作者原先同时用 AdGuard DNS、FLClash、GKD�
 
 ### DNS（对照 AdGuard DNS 保护）
 
-- 本机 `127.0.0.1:1053` UDP+TCP，广告域回 `0.0.0.0` / `::`
-- 多订阅合并去重：anti-AD 默认开；AdRules、Peter Lowe 预置（后者默认关）
+- DNS-only 模式下本机 `127.0.0.1:1053` UDP+TCP，广告域回 `0.0.0.0` / `::`
+- 多订阅合并去重：anti-AD 默认开；AdRules、Peter Lowe 预置（后者默认关）；**秋风 AWAvenue-Ads-Rule 无条件内置**（随预置开关）
 - 可再加自定义订阅；自定义拦截 / 放行（放行优先）
 - 上游：明文 / DoH / DoT，默认 `223.5.5.5`，可加阿里 DoH、Cloudflare
 - 按 App 关闭 DNS 过滤
@@ -87,6 +92,8 @@ Android 只能挂一个 VPN。作者原先同时用 AdGuard DNS、FLClash、GKD�
 ### 分流（对照 FLClash）
 
 - 官方 MetaCubeX mihomo **v1.19.33**，gvisor TUN，fake-ip
+- VPN 全隧道自带 DNS：默认 `nameserver` 为 `https://8.8.8.8/dns-query#PROXY`、`https://1.1.1.1/dns-query#PROXY`；`nameserver-policy` 中 `geosite:cn,private`（无 geosite 时 `+.cn`）直连 `223.5.5.5` / `119.29.29.29`；`default-nameserver` 与 `proxy-server-nameserver` 用纯 IP，不环回
+- 生效中的 DNS 拦截域名（预置 + 秋风 + 自定义拦截，已按放行 / 删除优先级过滤）导出为 `wuad-dns-ads` rule-provider，`RULE-SET` 在分流前 `REJECT`，不依赖 `dnsOn`
 - **隧道 IPv6 默认关**（`ipv6: false`，不声明 `::/0`）
 - 多份机场订阅，App 侧下载（不走内核 http-provider）
 - 节点列表（分流关着也显示）、延迟测速、AUTO
@@ -99,7 +106,11 @@ Android 只能挂一个 VPN。作者原先同时用 AdGuard DNS、FLClash、GKD�
 ### GKD（对照开屏跳过）
 
 - json5 订阅，官方选择器从右往左匹配
-- 默认 [Lin-arm](https://github.com/Lin-arm/GKD_subscription)，国内镜像回退
+- 默认 [Lin-arm](https://github.com/Lin-arm/GKD_subscription)，国内镜像回退，在线更新行为保留
+- 额外内置三个离线社区源（默认关闭，GKD 页可单独启用，规则 id 带源前缀互不冲突）：
+  - [Dear-Ded/gkd-subscription](https://github.com/Dear-Ded/gkd-subscription)「清净」— 快照 2026-12-22，`main` commit `c844b546`，8076 条
+  - [664873568/gkd-subscription](https://github.com/664873568/gkd-subscription) — 快照 2026-12-22，`main` commit `75f130f4`，2274 条
+  - [ltt2077/gkd-merged](https://github.com/ltt2077/gkd-merged)（多源聚合）— 快照 2026-12-22，`main` commit `7e1bcb99`，7667 条
 - 11 个官方分类开关，默认只开「开屏广告」：青少年模式、更新提示、评价提示、通知提示、权限提示、局部广告、全屏广告、分段广告、功能类、其他
 - 按 App 忽略；同条 20 秒不连点
 - 点击进日志，和首页 KPI 同一口径
@@ -123,7 +134,7 @@ Android 只能挂一个 VPN。作者原先同时用 AdGuard DNS、FLClash、GKD�
 - 系统「私人 DNS」开着时，本机劫持 53 失效。
 - 完整 AdGuard 过滤语法、元素隐藏、钓鱼库、家长控制。
 - 完整 FLClash：多配置、覆写/脚本、Web 面板、x86、连接实时表。
-- 完整 GKD：快照审查、选择器调试台、网页规则、多订阅管理。
+- 完整 GKD：快照审查、选择器调试台、网页规则、任意在线多订阅管理（内置社区源仅离线快照 + 开关）。
 - 直连失败再自动改走海外。
 - 统计上报、崩溃上报。没有账号，没有自家服务器。
 
@@ -160,7 +171,17 @@ Android 只能挂一个 VPN。作者原先同时用 AdGuard DNS、FLClash、GKD�
 ```text
 python fetch_mihomo.py          # 拉官方 mihomo-android-arm64 v1.19.33 → jniLibs
 ./gradlew :app:assembleDebug    # 或 Windows 下 gradle.bat
+./gradlew :app:testDebugUnitTest
 ```
+
+刷新内置规则快照（需要 `pip install json5`）：
+
+```text
+python scripts/fetch_awa_ads.py        # 秋风广告规则 + GPL-3.0 许可证 → assets/awa-ads.txt
+python scripts/export_gkd_sources.py   # 三个 GKD 社区源 → assets/gkd/*.json + sources.json
+```
+
+Windows 构建环境：`JAVA_HOME=D:\ttsbuild\jdk17`、`ANDROID_HOME=D:\ttsbuild\android-sdk`、`GRADLE_USER_HOME=D:\ttsbuild\gradle-home-wuad`（该目录 `init.d` 为空；`D:\ttsbuild\gradle-home` 的 `mirrors.gradle` 与本项目 `FAIL_ON_PROJECT_REPOS` 冲突）。
 
 
 ---
@@ -173,11 +194,13 @@ python fetch_mihomo.py          # 拉官方 mihomo-android-arm64 v1.19.33 → jn
 - [FLClash](https://github.com/chen08209/FlClash) / [mihomo](https://github.com/MetaCubeX/mihomo) — 内核与订阅习惯
 - [GKD](https://github.com/gkd-kit/gkd) — 选择器与订阅格式
 
-名单与资源：
+规则与名单（版权归各原作者及贡献者，本项目仅做署名聚合/离线快照，不重新授权）：
 
 - [anti-AD](https://github.com/privacy-protection-tools/anti-AD)
 - [AdGuard Hostlists Registry](https://github.com/AdguardTeam/HostlistsRegistry)（AdRules DNS、Peter Lowe）
+- [TG-Twilight/AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule)（秋风广告规则，GPL-3.0；许可证原文见 `app/src/main/assets/licenses/AWAvenue-Ads-Rule.LICENSE`）
 - [Lin-arm/GKD_subscription](https://github.com/Lin-arm/GKD_subscription)
+- [Dear-Ded/gkd-subscription](https://github.com/Dear-Ded/gkd-subscription)、[664873568/gkd-subscription](https://github.com/664873568/gkd-subscription)、[ltt2077/gkd-merged](https://github.com/ltt2077/gkd-merged)
 - [Loyalsoldier/clash-rules](https://github.com/Loyalsoldier/clash-rules)
 - [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)
 
@@ -191,4 +214,5 @@ mihomo 是 GPL-3.0。仓库若公开发布，许可证需要和它兼容（通�
 | --- | --- |
 | [docs/TECH.md](docs/TECH.md) | 架构、模块、出网、权限 |
 | [docs/COVERAGE.md](docs/COVERAGE.md) | 相对 AdGuard / FLClash / GKD 的功能覆盖 |
+| [docs/KDCLASH.md](docs/KDCLASH.md) | 0.5 改造约定（状态机、GKD 多源、秋风规则、界面） |
 | [docs/SOURCE.md](docs/SOURCE.md) | 公开源码文件清单、不要提交的路径 |

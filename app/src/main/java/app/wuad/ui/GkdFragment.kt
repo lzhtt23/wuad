@@ -1,6 +1,7 @@
 package app.wuad.ui
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,18 +15,22 @@ import androidx.fragment.app.Fragment
 import app.wuad.R
 import app.wuad.core.EventStore
 import app.wuad.core.GkdCats
+import app.wuad.core.GkdSourceStore
 import app.wuad.core.Prefs
 import app.wuad.core.RemoteFiles
 import app.wuad.core.RuleStore
 import app.wuad.core.RuleUpdater
 import app.wuad.databinding.FragGkdBinding
+import app.wuad.databinding.ItemGkdSourceBinding
 import app.wuad.skip.WuadSkipService
+import com.google.android.material.R as MR
 import com.google.android.material.switchmaterial.SwitchMaterial
 
 class GkdFragment : Fragment() {
     private var _b: FragGkdBinding? = null
     private val bind get() = _b!!
     private var bindingSwitches = false
+    private val sourceSwitches = ArrayList<Pair<String, SwitchMaterial>>()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _b = FragGkdBinding.inflate(inflater, container, false)
@@ -38,12 +43,13 @@ class GkdFragment : Fragment() {
             Prefs.skipOn = on
             if (on && !skipEnabled()) {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                Toast.makeText(requireContext(), "打开「无广告 · 跳过引擎」", Toast.LENGTH_LONG).show()
+                Toast.makeText(requireContext(), "打开「kdclash · 跳过引擎」", Toast.LENGTH_LONG).show()
             }
             paintA11y()
         }
         bind.a11yLine.setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         fillCats()
+        fillSources()
         bind.btnIgnoreApps.setOnClickListener {
             startActivity(Intent(requireContext(), AppsActivity::class.java).putExtra("mode", "gkd"))
         }
@@ -91,6 +97,7 @@ class GkdFragment : Fragment() {
         bindingSwitches = true
         bind.swSkip.isChecked = Prefs.skipOn
         syncCats()
+        syncSources()
         bindingSwitches = false
         paintA11y()
         bind.ignoreHint.text = if (Prefs.featureOff("gkd").isEmpty()) {
@@ -104,6 +111,7 @@ class GkdFragment : Fragment() {
     fun onBack(): Boolean = false
 
     override fun onDestroyView() {
+        sourceSwitches.clear()
         _b = null
         super.onDestroyView()
     }
@@ -122,22 +130,20 @@ class GkdFragment : Fragment() {
         if (bind.catBox.childCount > 0) return
         val ctx = requireContext()
         val px = (52 * resources.displayMetrics.density).toInt()
+        val lineColor = ctx.themeColor(MR.attr.colorOutline)
         GkdCats.all.forEachIndexed { i, cat ->
             if (i > 0) {
                 val line = View(ctx)
-                line.layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    1
-                )
-                line.setBackgroundColor(ctx.getColor(R.color.line))
+                line.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
+                line.setBackgroundColor(lineColor)
                 bind.catBox.addView(line)
             }
             val sw = SwitchMaterial(ctx)
             sw.tag = cat.key
             sw.text = cat.name
             sw.minHeight = px
-            sw.setTextColor(ctx.getColor(R.color.text))
-            sw.textSize = 17f
+            sw.setTextColor(ctx.themeColor(MR.attr.colorOnSurface))
+            sw.textSize = 16f
             sw.trackTintList = ctx.getColorStateList(R.color.switch_track)
             sw.thumbTintList = ctx.getColorStateList(R.color.switch_thumb)
             sw.setOnCheckedChangeListener { _, on ->
@@ -145,11 +151,48 @@ class GkdFragment : Fragment() {
             }
             bind.catBox.addView(
                 sw,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             )
+        }
+    }
+
+    /** 展示内置社区规则源：名称、作者、规则数、快照日期、来源仓库与启停开关。 */
+    private fun fillSources() {
+        if (bind.sourceBox.childCount > 0) return
+        val ctx = requireContext()
+        val inf = LayoutInflater.from(ctx)
+        val lineColor = ctx.themeColor(MR.attr.colorOutline)
+        try { GkdSourceStore.init(ctx) } catch (_: Exception) {}
+        val list = try { GkdSourceStore.sources() } catch (_: Exception) { emptyList() }
+        list.forEachIndexed { i, s ->
+            if (i > 0) {
+                val line = View(ctx)
+                line.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
+                line.setBackgroundColor(lineColor)
+                bind.sourceBox.addView(line)
+            }
+            val row = ItemGkdSourceBinding.inflate(inf, bind.sourceBox, false)
+            row.srcName.text = s.name
+            row.srcMeta.text = "${s.author} · ${s.ruleCount} 条 · 快照 ${s.updatedAt}" +
+                (if (s.bundled) " · 内置" else " · 在线")
+            row.srcDesc.text = s.description
+            row.srcRepo.text = s.repoUrl
+            row.srcSwitch.isChecked = GkdSourceStore.isEnabled(s.id)
+            row.srcSwitch.setOnCheckedChangeListener { _, on ->
+                if (bindingSwitches) return@setOnCheckedChangeListener
+                GkdSourceStore.setEnabled(requireContext(), s.id, on)
+                Toast.makeText(requireContext(), "${s.name} 已${if (on) "启用" else "停用"}", Toast.LENGTH_SHORT).show()
+                paintMeta()
+            }
+            row.srcRepo.setOnClickListener {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.repoUrl)))
+                } catch (_: Exception) {
+                    Toast.makeText(requireContext(), s.repoUrl, Toast.LENGTH_SHORT).show()
+                }
+            }
+            sourceSwitches.add(s.id to row.srcSwitch)
+            bind.sourceBox.addView(row.root)
         }
     }
 
@@ -161,9 +204,16 @@ class GkdFragment : Fragment() {
         }
     }
 
+    private fun syncSources() {
+        sourceSwitches.forEach { (id, sw) ->
+            val on = try { GkdSourceStore.isEnabled(id) } catch (_: Exception) { false }
+            sw.isChecked = on
+        }
+    }
+
     private fun paintA11y() {
         val on = skipEnabled()
-        bind.a11yLine.text = if (on) "无障碍已开。点此可去系统页确认。" else "无障碍未开。点此打开「无广告 · 跳过引擎」。"
+        bind.a11yLine.text = if (on) "无障碍已开。点此可去系统页确认。" else "无障碍未开。点此打开「kdclash · 跳过引擎」。"
         bind.a11yLine.setTextColor(requireContext().getColor(if (on) R.color.success else R.color.warn))
         bind.a11yLine.setBackgroundResource(if (on) R.drawable.bg_card else R.drawable.bg_banner)
     }

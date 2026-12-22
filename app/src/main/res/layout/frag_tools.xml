@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:overScrollMode="ifContentScrolls">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="10dp"
+        android:paddingBottom="20dp">
+
+        <TextView
+            style="@style/Wuad.Section"
+            android:layout_marginTop="0dp"
+            android:text="诊断" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/probeResult"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="3dp"
+                android:text="点下面按钮检查 mihomo 内核 DNS、fake-ip 与私人 DNS 状态。"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnProbeDns"
+                style="@style/Wuad.RowBtn"
+                android:layout_marginTop="6dp"
+                android:text="DNS 连通性诊断" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Wuad.Section"
+            android:text="资源与分流" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical">
+
+            <Button
+                android:id="@+id/btnLogs"
+                style="@style/Wuad.NavRow"
+                android:text="运行日志" />
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginStart="18dp" android:layout_marginEnd="18dp"
+                android:background="?attr/colorOutline" />
+            <Button
+                android:id="@+id/btnRules"
+                style="@style/Wuad.NavRow"
+                android:text="规则总览" />
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginStart="18dp" android:layout_marginEnd="18dp"
+                android:background="?attr/colorOutline" />
+            <Button
+                android:id="@+id/btnGeo"
+                style="@style/Wuad.NavRow"
+                android:text="Geo 资源" />
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginStart="18dp" android:layout_marginEnd="18dp"
+                android:background="?attr/colorOutline" />
+            <Button
+                android:id="@+id/btnApps"
+                style="@style/Wuad.NavRow"
+                android:text="按 App 分流" />
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginStart="18dp" android:layout_marginEnd="18dp"
+                android:background="?attr/colorOutline" />
+            <Button
+                android:id="@+id/btnIgnoreApps"
+                style="@style/Wuad.NavRow"
+                android:text="不启用分流的应用" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Wuad.Section"
+            android:text="保活与高级" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical">
+
+            <Button
+                android:id="@+id/btnGuide"
+                style="@style/Wuad.NavRow"
+                android:text="一加保活指南" />
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginStart="18dp" android:layout_marginEnd="18dp"
+                android:background="?attr/colorOutline" />
+            <Button
+                android:id="@+id/btnSettings"
+                style="@style/Wuad.NavRow"
+                android:text="高级设置（DNS 上游 / 订阅 / 规则）" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

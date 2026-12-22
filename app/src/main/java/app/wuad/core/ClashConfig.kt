@@ -3,7 +3,6 @@ package app.wuad.core
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import app.wuad.dns.WuadDnsServer
 import java.io.File
 
 object ClashConfig {
@@ -185,13 +184,12 @@ object ClashConfig {
     }
 
     fun build(work: File, fd: Int, iface: String = ""): String {
-        val dnsOn = Prefs.dnsOn
         val routeOn = Prefs.routeOn
-        val up = Prefs.dnsUpstream.ifBlank { "223.5.5.5" }
         val mode = Prefs.mode.ifBlank { "rule" }
         val providers = StringBuilder()
         val rules = ArrayList<String>()
-        val dnsAdsActive = dnsOn &&
+        // VPN 全隧道下广告规则始终挂载：不再依赖 dnsOn，也不再依赖独立 WuadDnsServer(:1053)。
+        val dnsAdsActive =
             File(work, "ruleset/$DNS_ADS_PROVIDER.txt").let { it.exists() && it.length() > 4 }
         if (dnsAdsActive) {
             providers.append(dnsRuleProviderYaml(true)).append("\n")
@@ -242,9 +240,8 @@ object ClashConfig {
 
         val proxyBlock = ClashBits.proxyYaml(SubStore.all().map { Triple(it.id, it.name, it.url) })
         val ruleProviders = if (providers.isNotEmpty()) "rule-providers:\n$providers" else ""
-        val ns = if (dnsOn) "127.0.0.1:${WuadDnsServer.PORT}" else up
         val geoSite = hasGeoSite(work)
-        val nsBlock = nameserverYaml(dnsOn, ns, up, geoSite)
+        val nsBlock = nameserverYaml(geoSite)
         val ifaceLine = if (iface.isBlank()) "" else "interface-name: ${ClashBits.q(iface)}\n"
 
         return """
@@ -294,7 +291,7 @@ tun:
 ${if (TUN_IPV6) "  inet6-address:\n    - $TUN_ADDR6/$TUN_PREFIX6\n" else ""}  dns-hijack:
 ${dnsHijackLines().joinToString("\n") { "    - ${ClashBits.q(it)}" }}
 
-${if (routeOn || dnsOn) """
+${if (routeOn || Prefs.dnsOn) """
 sniffer:
   enable: true
   override-destination: false
@@ -338,12 +335,25 @@ ${rules.joinToString("\n")}
     fun fakeIpFilterYaml(hasGeoSite: Boolean): String =
         fakeIpFilterLines(hasGeoSite).joinToString("\n") { "    - ${ClashBits.q(it)}" }
 
-    fun nameserverYaml(dnsOn: Boolean, ns: String, up: String, geoSite: Boolean): String {
-        val server = if (dnsOn) ns else up
-        return """
-  nameserver:
-    - ${ClashBits.q(server)}
-""".trimEnd()
+    /**
+     * mihomo 自带 DNS（VPN 全隧道 / DNS 接管都在内核内完成，独立 WuadDnsServer 此时并不运行）：
+     * - 默认 nameserver 走经 PROXY 的海外 DoH（8.8.8.8 / 1.1.1.1 用 IP 直连，不再解析域名，不会环回）；
+     * - 国内/私有域名走直连的国内 DNS（223.5.5.5 / 119.29.29.29）；
+     * - bootstrap / proxy-server 名解析用模板里的 default-nameserver、proxy-server-nameserver 纯 IP；
+     * - 广告域由 wuad-dns-ads rule-provider REJECT 在分流前拦截，fake-ip-filter 中的域名（geosite:cn、
+     *   category-ads-all）则会走这里解析，被 Blocklist 拒绝的返回 0.0.0.0。
+     */
+    fun nameserverYaml(geoSite: Boolean): String {
+        val domestic = listOf("223.5.5.5", "119.29.29.29")
+        val overseas = listOf("https://8.8.8.8/dns-query#PROXY", "https://1.1.1.1/dns-query#PROXY")
+        val policy = if (geoSite) "geosite:cn,private" else "+.cn"
+        return buildString {
+            appendLine("  nameserver:")
+            overseas.forEach { appendLine("    - ${ClashBits.q(it)}") }
+            appendLine("  nameserver-policy:")
+            appendLine("    ${ClashBits.q(policy)}:")
+            domestic.forEach { appendLine("      - ${ClashBits.q(it)}") }
+        }.trimEnd()
     }
 
     private fun copyGeo(ctx: Context, work: File) {

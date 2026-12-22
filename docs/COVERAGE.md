@@ -31,7 +31,7 @@
 | 能力 | 状态 | 本项目怎么做 |
 | --- | --- | --- |
 | DNS 保护 / 本机 DNS 过滤 | 覆盖 | `WuadDnsServer`，广告域回空地址 |
-| 广告主机名单 | 覆盖 | anti-AD 默认；AdRules / 自定义订阅 |
+| 广告主机名单 | 覆盖 | anti-AD 默认；AdRules / 自定义订阅；内置秋风 AWAvenue-Ads-Rule（GPL-3.0，随预置开关） |
 | 跟踪名单 | 部分 | Peter Lowe 预置但默认关（和 anti-AD 重叠太多） |
 | 自定义拦截 / 放行 | 覆盖 | 设置里一行一个域名，放行优先 |
 | 按 App 关闭过滤 | 覆盖 | 应用列表「DNS 不启用」 |
@@ -40,6 +40,7 @@
 | 查询日志 | 覆盖 | 日志 → DNS，带应用名（能归因时） |
 | 过滤统计 | 部分 | 首页今日拦截数，没有按公司/类别的大盘 |
 | DNS-only 隧道（不代理全部流量） | 覆盖 | 分流关、DNS 开：只路由 DNS 地址 |
+| 与 mihomo 全隧道互斥接管 | 覆盖 | `NetworkSwitch`：VPN 开启时独立 DNS 停止、广告改由 `wuad-dns-ads` provider REJECT；VPN 停后 DNS 自动接手 |
 | 与私人 DNS 冲突提示 | 覆盖 | `DnsProbe` |
 
 ### 1.2 不做 / 弱
@@ -113,6 +114,7 @@
 | 点击 + 手势补点 | 覆盖 | `performClick` / `dispatchGesture` |
 | 冷却、同组限次 | 覆盖 | 20 秒、组计数 |
 | 国内镜像回退 | 覆盖 | ghfast → gitmirror → jsdelivr → ghproxy |
+| 内置社区规则源 | 覆盖 | `GkdSourceStore`：Lin-arm 默认 + Dear-Ded / 664873568 / ltt2077 三个离线快照（2026-12-22），后三个默认关闭、可单独启用 |
 | 点击日志 / 今日 KPI | 覆盖 | 与日志「点击」同口径 |
 | activity / 选择器作用域 | 部分 | 按订阅字段执行，没有快照对照 |
 

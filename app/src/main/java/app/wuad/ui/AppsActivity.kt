@@ -8,9 +8,11 @@ import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import app.wuad.core.NetworkSwitch
 import app.wuad.core.Prefs
 import app.wuad.databinding.ActivityAppsBinding
 import app.wuad.databinding.ItemAppBinding
@@ -18,6 +20,10 @@ import app.wuad.vpn.WuadVpnService
 
 class AppsActivity : AppCompatActivity() {
     data class Row(val name: String, val pkg: String)
+
+    private val netPermit = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        NetworkSwitch.onConsentResult(this, r.resultCode == RESULT_OK)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,9 +61,11 @@ class AppsActivity : AppCompatActivity() {
             }
             if (restart) {
                 if (WuadVpnService.running.get()) {
-                    WuadVpnService.stop(this)
-                    bind.root.postDelayed({ WuadVpnService.start(this) }, 400)
-                    Toast.makeText(this, "排除名单变了，隧道在重开", Toast.LENGTH_SHORT).show()
+                    WuadVpnService.reload(this)
+                    Toast.makeText(this, "排除名单变了，网络栈已按当前模式重载", Toast.LENGTH_SHORT).show()
+                } else {
+                    val prep = NetworkSwitch.sync(this)
+                    if (prep != null) netPermit.launch(prep)
                 }
             } else {
                 WuadVpnService.reload(this)

@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="?attr/colorSurface"
     android:clipToPadding="false"
     android:fillViewport="true"
     android:overScrollMode="ifContentScrolls">
@@ -20,13 +20,13 @@
         <TextView
             android:id="@+id/homeTitle"
             style="@style/Wuad.PageTitle"
-            android:text="无广告" />
+            android:text="kdclash" />
 
         <TextView
             style="@style/Wuad.PageKicker"
             android:layout_marginTop="2dp"
             android:paddingStart="2dp"
-            android:text="DNS 拦截 · 分流路由 · 开屏跳过" />
+            android:text="DNS 拦截 · 全隧道代理 · 开屏跳过" />
 
         <!-- 状态主卡：状态胶囊 + 大圆形电源按钮 -->
         <LinearLayout
@@ -58,8 +58,8 @@
                     android:paddingTop="5dp"
                     android:paddingEnd="12dp"
                     android:paddingBottom="5dp"
-                    android:text="未连接"
-                    android:textColor="@color/muted"
+                    android:text="未开启"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -70,9 +70,9 @@
                     android:layout_marginTop="14dp"
                     android:fontFamily="sans-serif"
                     android:letterSpacing="-0.02"
-                    android:text="尚未开启防护"
-                    android:textColor="@color/text"
-                    android:textSize="25sp"
+                    android:text="尚未开启网络防护"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="24sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -81,7 +81,7 @@
                     android:layout_marginTop="6dp"
                     android:ellipsize="end"
                     android:lineSpacingExtra="2dp"
-                    android:maxLines="3"
+                    android:maxLines="4"
                     android:minLines="2" />
             </LinearLayout>
 
@@ -90,8 +90,7 @@
                 android:layout_width="92dp"
                 android:layout_height="92dp"
                 android:checkable="true"
-                android:contentDescription="连接或断开网络栈"
-                android:gravity="center"
+                android:contentDescription="开启或关闭网络防护"
                 android:insetLeft="0dp"
                 android:insetTop="0dp"
                 android:insetRight="0dp"
@@ -110,8 +109,52 @@
                 app:iconTint="@color/power_icon"
                 app:rippleColor="@color/accent_soft"
                 app:strokeColor="@color/power_stroke"
-                app:strokeWidth="2dp"
-                app:toggleCheckedStateOnClick="false" />
+                app:strokeWidth="2dp" />
+        </LinearLayout>
+
+        <!-- DNS / VPN 接管开关 -->
+        <LinearLayout
+            android:id="@+id/powerCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical">
+
+            <LinearLayout
+                style="@style/Wuad.SwitchRow"
+                android:background="@android:color/transparent">
+                <LinearLayout style="@style/Wuad.SwitchBody">
+                    <TextView style="@style/Wuad.SwitchTitle" android:text="DNS 去广告" />
+                    <TextView style="@style/Wuad.SwitchSub" android:text="VPN 关闭时自动接管；VPN 开启时暂停，由内核规则接手" />
+                </LinearLayout>
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/swDns"
+                    style="@style/Wuad.Switch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="18dp"
+                android:layout_marginEnd="18dp"
+                android:background="?attr/colorOutline" />
+
+            <LinearLayout
+                style="@style/Wuad.SwitchRow"
+                android:background="@android:color/transparent">
+                <LinearLayout style="@style/Wuad.SwitchBody">
+                    <TextView style="@style/Wuad.SwitchTitle" android:text="VPN 全隧道" />
+                    <TextView style="@style/Wuad.SwitchSub" android:text="mihomo 接管全部流量，DNS-only 自动停止，广告规则随隧道生效" />
+                </LinearLayout>
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/swVpn"
+                    style="@style/Wuad.Switch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
         </LinearLayout>
 
         <TextView
@@ -140,7 +183,7 @@
                     android:contentDescription="DNS 拦截"
                     android:padding="7dp"
                     android:src="@drawable/ic_stat_dns"
-                    app:tint="@color/accent" />
+                    app:tint="?attr/colorPrimary" />
 
                 <TextView
                     android:id="@+id/kpiBlock"
@@ -168,7 +211,7 @@
                     android:contentDescription="分流流量"
                     android:padding="7dp"
                     android:src="@drawable/ic_stat_route"
-                    app:tint="@color/accent" />
+                    app:tint="?attr/colorPrimary" />
 
                 <TextView
                     android:id="@+id/kpiTraffic"
@@ -196,7 +239,7 @@
                     android:contentDescription="跳过点击"
                     android:padding="7dp"
                     android:src="@drawable/ic_stat_click"
-                    app:tint="@color/accent" />
+                    app:tint="?attr/colorPrimary" />
 
                 <TextView
                     android:id="@+id/kpiClick"
@@ -224,9 +267,9 @@
 
         <TextView
             style="@style/Wuad.Section"
-            android:text="分流路由" />
+            android:text="当前出站" />
 
-        <!-- 分流卡片 + 胶囊分段出站模式 -->
+        <!-- 当前出站卡片 + 胶囊分段出站模式 -->
         <LinearLayout
             android:id="@+id/routeCard"
             android:layout_width="match_parent"
@@ -257,8 +300,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="分流"
-                        android:textColor="@color/text"
+                        android:text="出站节点"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="16sp" />
 
                     <TextView
@@ -270,23 +313,24 @@
                         android:maxLines="1"
                         android:minHeight="16dp"
                         android:singleLine="true"
-                        android:textColor="@color/muted"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="13sp"
                         android:visibility="invisible" />
                 </LinearLayout>
 
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/swRoute"
-                    style="@style/Wuad.Switch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="打开代理页"
+                    android:src="@drawable/ic_chevron"
+                    app:tint="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginTop="8dp"
-                android:background="@color/line" />
+                android:background="?attr/colorOutline" />
 
             <TextView
                 style="@style/Wuad.Caption"
@@ -300,7 +344,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_pill"
+                android:background="@drawable/bg_pill_track"
                 android:orientation="horizontal"
                 android:padding="4dp">
 
@@ -332,7 +376,7 @@
 
         <TextView
             style="@style/Wuad.Section"
-            android:text="更多" />
+            android:text="快捷入口" />
 
         <LinearLayout
             android:id="@+id/moreCard"
@@ -340,6 +384,18 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
             android:orientation="vertical">
+
+            <Button
+                android:id="@+id/btnNetwork"
+                style="@style/Wuad.NavRow"
+                android:text="网络面板（DNS / 代理 / 配置 / 工具）" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="18dp"
+                android:layout_marginEnd="18dp"
+                android:background="?attr/colorOutline" />
 
             <Button
                 android:id="@+id/btnNodes"
@@ -351,7 +407,7 @@
                 android:layout_height="1dp"
                 android:layout_marginStart="18dp"
                 android:layout_marginEnd="18dp"
-                android:background="@color/line" />
+                android:background="?attr/colorOutline" />
 
             <Button
                 android:id="@+id/btnLogs"
@@ -363,7 +419,7 @@
                 android:layout_height="1dp"
                 android:layout_marginStart="18dp"
                 android:layout_marginEnd="18dp"
-                android:background="@color/line" />
+                android:background="?attr/colorOutline" />
 
             <Button
                 android:id="@+id/btnGuide"
@@ -377,7 +433,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:gravity="center"
-            android:textColor="@color/muted"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

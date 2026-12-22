@@ -12,9 +12,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.wuad.core.MihomoApi
 import app.wuad.core.MihomoEngine
+import app.wuad.core.NetworkSwitch
 import app.wuad.core.Prefs
 import app.wuad.core.ProxyNode
-import app.wuad.core.RouteToggle
 import app.wuad.databinding.ActivityNodesBinding
 import app.wuad.databinding.ItemNodeBinding
 import app.wuad.vpn.WuadVpnService
@@ -24,13 +24,7 @@ class NodesActivity : AppCompatActivity() {
     private val adapter = NodeAdapter()
     private var painting = false
     private val vpnPermit = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        if (r.resultCode == RESULT_OK) {
-            Prefs.vpnWanted = true
-            WuadVpnService.start(this)
-        } else {
-            Prefs.vpnWanted = false
-            if (!WuadVpnService.running.get()) Prefs.routeOn = false
-        }
+        NetworkSwitch.onConsentResult(this, r.resultCode == RESULT_OK)
         paint()
     }
 
@@ -57,9 +51,9 @@ class NodesActivity : AppCompatActivity() {
         }
         bind.swRoute.setOnCheckedChangeListener { _, on ->
             if (painting) return@setOnCheckedChangeListener
-            val prep = RouteToggle.apply(this, on)
+            val prep = NetworkSwitch.setVpn(this, on)
             if (prep != null) vpnPermit.launch(prep)
-            Toast.makeText(this, if (on) "分流开" else "分流关", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, if (on) "VPN 全隧道开" else "VPN 全隧道关", Toast.LENGTH_SHORT).show()
             paint()
             bind.root.postDelayed({ paint() }, 800)
             bind.root.postDelayed({ paint() }, 1800)

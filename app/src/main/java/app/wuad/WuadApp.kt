@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
+import com.google.android.material.color.DynamicColors
 import app.wuad.core.AppNames
 import app.wuad.core.Blocklist
 import app.wuad.core.DnsSubStore
@@ -20,6 +21,8 @@ import kotlin.concurrent.thread
 class WuadApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // Android 12+ 使用系统壁纸动态取色；低版本保留 values / values-night 暖橙调色板
+        DynamicColors.applyToActivitiesIfAvailable(this)
         Prefs.init(this)
         EventStore.init(this)
         AppNames.init(this)

@@ -24,7 +24,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/text"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="16sp" />
         <TextView
             android:id="@+id/sub"
@@ -33,7 +33,7 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="@color/muted"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -48,7 +48,7 @@
         android:layout_height="wrap_content"
         android:padding="8dp"
         android:text="编辑"
-        android:textColor="@color/accent"
+        android:textColor="?attr/colorPrimary"
         android:textSize="14sp" />
 
     <TextView

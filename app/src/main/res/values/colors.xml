@@ -1,23 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- FlClash 风格暖深色：近黑暖棕底 + 橙色强调 -->
-    <color name="bg">#12110F</color>
-    <color name="card">#1E1C19</color>
-    <color name="card_hi">#2B2823</color>
-    <color name="text">#F5F1EA</color>
-    <color name="muted">#9E968B</color>
-    <color name="line">#35312B</color>
-    <color name="accent">#FF8A3D</color>
-    <color name="accent_soft">#3D2A1A</color>
-    <color name="accent_press">#FFB07A</color>
-    <color name="on_accent">#1A0F07</color>
-    <color name="success">#5FD08A</color>
-    <color name="success_soft">#1E3328</color>
-    <color name="warn">#FFB454</color>
-    <color name="warn_bg">#26FFB454</color>
-    <color name="danger">#FF6B5E</color>
-    <color name="dock">#23201C</color>
-    <color name="hero_stroke">#3A3026</color>
-    <color name="pill_track">#2E2A25</color>
-    <color name="segment_on">#FF8A3D</color>
+    <!-- 浅色（白天）默认调色板：暖白底 + 橙色强调。Android 12+ 会由 DynamicColors 覆盖主题角色色。 -->
+    <color name="bg">#F7F3EC</color>
+    <color name="card">#FFFFFF</color>
+    <color name="card_hi">#EFE8DC</color>
+    <color name="text">#211C17</color>
+    <color name="muted">#756B60</color>
+    <color name="line">#E2D8C9</color>
+    <color name="accent">#D9601A</color>
+    <color name="accent_soft">#FCE3D2</color>
+    <color name="accent_press">#B94E10</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="success">#1D8A52</color>
+    <color name="success_soft">#DDF3E6</color>
+    <color name="warn">#A85C00</color>
+    <color name="warn_bg">#FFF1DC</color>
+    <color name="danger">#C9372C</color>
+    <color name="dock">#FFFFFF</color>
+    <color name="hero_stroke">#EADCCB</color>
+    <color name="hero_start">#FFEBD9</color>
+    <color name="hero_mid">#FFF6EC</color>
+    <color name="hero_end">#FFFFFF</color>
+    <color name="pill_track">#EFE8DC</color>
+    <color name="kpi_stroke">#EEE6DA</color>
+    <color name="power_off_stroke">#D7CCBD</color>
+    <color name="segment_on">#D9601A</color>
 </resources>

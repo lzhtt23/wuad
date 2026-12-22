@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="?attr/colorSurface"
     android:orientation="vertical"
     android:padding="20dp">
 
@@ -18,10 +18,10 @@
         android:background="@drawable/bg_card"
         android:orientation="horizontal"
         android:padding="8dp">
-        <RadioButton android:id="@+id/fAll" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" android:text="全部" android:textColor="@color/text" />
-        <RadioButton android:id="@+id/fDns" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="DNS" android:textColor="@color/text" />
-        <RadioButton android:id="@+id/fClick" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="点击" android:textColor="@color/text" />
-        <RadioButton android:id="@+id/fConn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="连接" android:textColor="@color/text" />
+        <RadioButton android:id="@+id/fAll" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" android:text="全部" android:textColor="?attr/colorOnSurface" />
+        <RadioButton android:id="@+id/fDns" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="DNS" android:textColor="?attr/colorOnSurface" />
+        <RadioButton android:id="@+id/fClick" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="点击" android:textColor="?attr/colorOnSurface" />
+        <RadioButton android:id="@+id/fConn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="连接" android:textColor="?attr/colorOnSurface" />
     </RadioGroup>
 
     <TextView
@@ -29,7 +29,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:textColor="@color/muted"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="12sp" />
 
     <LinearLayout

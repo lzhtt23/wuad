@@ -14,13 +14,15 @@ App 进程
 │   ├── Dns-only 模式       只路由上游 DNS 地址（对照 AdGuard DNS 保护）
 │   └── TUN 0.0.0.0/0       分流开着时 IPv4 全流量进 gvisor
 │                           （TUN_IPV6 默认 false，不声明 ::/0）
-├── WuadDnsServer           127.0.0.1:1053 UDP+TCP
+├── NetworkSwitch           互斥接管状态机（OFF / DNS_ONLY / VPN_FULL）
+├── WuadDnsServer           127.0.0.1:1053 UDP+TCP（仅 DNS_ONLY 运行）
 │   ├── Blocklist 命中 → 0.0.0.0 / ::
 │   └── 未命中 → 用户上游（默认 223.5.5.5，可选 DoH/DoT）
 ├── libmihomo.so            官方 MetaCubeX v1.19.33
 │   ├── fake-ip 198.18.0.1/16
-│   ├── nameserver-policy: geosite cn/ads → :1053
-│   └── 海外 → https://8.8.8.8/dns-query#PROXY
+│   ├── nameserver → 8.8.8.8 / 1.1.1.1 DoH via PROXY
+│   ├── nameserver-policy: geosite:cn,private → 223.5.5.5 / 119.29.29.29
+│   └── wuad-dns-ads rule-provider → RULE-SET REJECT（始终挂载）
 └── WuadSkipService         无障碍，不进隧道
     └── GkdSelector 右向左匹配 → 点击 / 手势
 ```
@@ -42,12 +44,26 @@ App 进程
 | 日志 | `core/EventStore.kt` `ConnWatcher.kt` | 本机持久化，点击 KPI 与日志同口径 |
 | JNI | `cpp/mihomo_exec.c` | 拉起 `libmihomo.so`，不是自研内核 |
 
+## 接管状态机（core/NetworkSwitch.kt）
+
+- `desired()`：`routeOn` → `VPN_FULL`；`!routeOn && dnsOn` → `DNS_ONLY`；否则 `OFF`。
+- `VPN_FULL`：mihomo 全隧道运行；**不启动 WuadDnsServer(:1053)**。广告由 `wuad-dns-ads` provider + `RULE-SET,...,REJECT` 拦截，不再以 `dnsOn` 为条件——关掉 DNS 开关也不影响 VPN 内的广告拦截。
+- `DNS_ONLY`：mihomo 停止，`WuadDnsServer` + `DnsTunLoop` 运行（只路由 DNS 上游地址）。
+- `OFF`：服务停止，`running=false`。界面停止 VPN 且 `dnsOn=true` 时转为 `DNS_ONLY` 而不是退出服务；系统 `onRevoke` 仍停止一切。
+- 切换都在同一个 `VpnService` 内完成：`startTunnel()` 先 `stopTunnel()`（停 mihomo、停 DNS 服务、关旧 tun），再按目标模式建立；运行中的模式切换不需要重新授权。
+- 服务未运行时 `NetworkSwitch` 调 `VpnService.prepare`，非空返回给界面；`onConsentResult(ctx, granted)`：通过则启动目标模式，被拒则回滚到切换前（无快照时回最近成功状态，再没有就 OFF）。
+- `WuadVpnService.currentMode()` 返回实际运行模式；`RouteToggle.apply/sync` 是转调 `NetworkSwitch` 的兼容包装。
+
 ## DNS 行为
 
 - 广告域：AdGuard 风格空地址（A=`0.0.0.0`，AAAA=`::`），NOERROR。
 - 多份订阅进同一个集合，重复域名只存一次。
+- 内置秋风广告规则 `assets/awa-ads.txt`（TG-Twilight/AWAvenue-Ads-Rule main，GPL-3.0，2026-12-02 快照，commit `b70d71b6`）无条件并入 `Blocklist`，随预置开关启停，搜索/计数/导出都包含。
+- `HostlistParse.parseList` 兼容 `||domain^`、`@@||domain^`（例外自身不拦截，并剔除对应域和子域）、纯域名、hosts；`$` 修饰、通配符、正则、元素隐藏、注释与 `*-ad...*` 一类非域名规则忽略。
 - 自定义放行优先于订阅拦截。
-- 分流开着时：国内 / 广告走 `:1053`；海外走内核 fake-ip + 代理 DoH。
+- `dnsPresetOn=false` 时只保留自定义拦截（仍受放行约束）；`Blocklist.blocked()` 与 `ruleDomains()` → `ClashConfig.effectiveDnsDomains()` 共用同一套归一化、放行、删除判定。
+- `VPN_FULL` 下 mihomo 自带 DNS：`nameserver` 为经 PROXY 的 `https://8.8.8.8/dns-query#PROXY`、`https://1.1.1.1/dns-query#PROXY`；`nameserver-policy` 中 `geosite:cn,private`（无 geosite 时 `+.cn`）直连 `223.5.5.5` / `119.29.29.29`；`default-nameserver` / `proxy-server-nameserver` 用纯 IP，避免解析 DoH 域名或代理服务器域名时环回，也不向国内 DNS 泄漏海外查询。`dnsOn` 的用户上游只在 `DNS_ONLY` 生效。
+- 名单/规则变化（订阅启停/更新、预置开关、自定义放行拦截、删除恢复）统一走 `DnsRuleSync.sync`：过期名单先重新合并，重写 provider；内容变了且当前 `VPN_FULL` 才重载隧道。`DNS_ONLY` 下 `WuadDnsServer` 直接读内存 `Blocklist`，不重建隧道。
 - `DnsSafe` 只保留官方 fake-ip-filter（局域网、STUN、校时、QQ ptlogin localhost），不加即时通讯私货白名单。
 - App 用 HTTPDNS / 自建 DoH 时，请求不进 53，本 DNS 看不见。
 
@@ -63,6 +79,8 @@ App 进程
 ## 跳过行为
 
 - 订阅默认 [Lin-arm](https://github.com/Lin-arm/GKD_subscription)，国内镜像：ghfast / gitmirror / jsdelivr / ghproxy。
+- 多源：`GkdSourceStore` 读取 `assets/gkd/sources.json` 元数据与 `assets/gkd/<id>.json` 离线快照（Dear-Ded、664873568、ltt2077，2026-12-22 快照，默认关闭），启用集合持久化在 `wuad-gkd-sources`；`RuleStore.gkdVisible()/activeItems()` 合并所有已启用源，规则 id 带 `<sourceId>:` 前缀，删除/禁用仍走 `gkdDeleted` / `gkdDisabled`。Lin-arm 沿用 `assets/gkd-rules.json` 与在线更新。
+- 规则版权归各上游作者及贡献者，各源 license/声明写入 `assets/gkd/sources.json` 与 README；本项目只做离线快照与署名。
 - 选择器按正式 GKD **从右往左**，支持关系符、括号、`preKeys`、`matchAnyApp`。
 - 默认只开「开屏广告」；其余 10 个官方分类默认关。同一条 20 秒内不连点。
 - 选择器异常吞在无障碍线程，避免把 VPN 进程一起打死。
@@ -91,6 +109,7 @@ App 进程
 | 更新 anti-AD | `https://anti-ad.net/domains.txt` | 手动；或「打开时检查」 |
 | 更新 AdRules / Peter Lowe | Hostlists Registry | 订阅开启才拉 |
 | 更新 GKD | 用户 URL + 镜像链 | 手动 |
+| 内置秋风 / GKD 社区快照 | 随 APK 打包（`assets/awa-ads.txt`、`assets/gkd/*.json`） | 离线，无请求 |
 | 更新分流规则 | Loyalsoldier jsDelivr | 对应规则开启且点更新 |
 | 更新 geo | MetaCubeX latest | 缺文件或点资源页 |
 | 更新机场 | 用户填写的 URL | 手动 |
@@ -103,6 +122,7 @@ App 进程
 ## 构建与二进制
 
 - `applicationId`：`app.wuad`
+- 版本：`0.5.0` / `versionCode 87`，应用显示名 kdclash
 - minSdk 26 / targetSdk 35 / compileSdk 35
 - Kotlin + ViewBinding，无 Compose
 - `fetch_mihomo.py` 只下载官方 gz，解到 `app/src/main/jniLibs/arm64-v8a/libmihomo.so`

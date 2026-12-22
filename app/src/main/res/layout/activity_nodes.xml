@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="?attr/colorSurface"
     android:orientation="vertical"
     android:padding="20dp">
 
@@ -21,7 +21,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:text="分流"
-            android:textColor="@color/muted"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
         <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/swRoute"
@@ -36,7 +36,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="先开网络栈。没填机场就只剩 DIRECT。"
-        android:textColor="@color/muted"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="13sp" />
 
     <RadioGroup
@@ -47,9 +47,9 @@
         android:background="@drawable/bg_card"
         android:orientation="horizontal"
         android:padding="8dp">
-        <RadioButton android:id="@+id/modeRule" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="规则" android:textColor="@color/text" />
-        <RadioButton android:id="@+id/modeGlobal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="全局" android:textColor="@color/text" />
-        <RadioButton android:id="@+id/modeDirect" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="直连" android:textColor="@color/text" />
+        <RadioButton android:id="@+id/modeRule" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="规则" android:textColor="?attr/colorOnSurface" />
+        <RadioButton android:id="@+id/modeGlobal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="全局" android:textColor="?attr/colorOnSurface" />
+        <RadioButton android:id="@+id/modeDirect" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="直连" android:textColor="?attr/colorOnSurface" />
     </RadioGroup>
 
     <LinearLayout

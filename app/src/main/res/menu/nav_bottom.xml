@@ -5,15 +5,26 @@
         android:icon="@drawable/ic_nav_home"
         android:title="首页" />
     <item
-        android:id="@+id/navDns"
-        android:icon="@drawable/ic_nav_dns"
-        android:title="DNS" />
-    <item
-        android:id="@+id/navRoute"
-        android:icon="@drawable/ic_nav_route"
-        android:title="分流" />
+        android:id="@+id/navNetwork"
+        android:icon="@drawable/ic_nav_network"
+        android:title="网络" />
     <item
         android:id="@+id/navGkd"
         android:icon="@drawable/ic_nav_gkd"
         android:title="GKD" />
+    <item
+        android:id="@+id/navSettings"
+        android:icon="@drawable/ic_nav_settings"
+        android:title="设置" />
+    <!-- 兼容旧 ID：DNS 与分流已合并进「网络」面板，不再单独显示。 -->
+    <item
+        android:id="@+id/navDns"
+        android:icon="@drawable/ic_nav_network"
+        android:title="DNS"
+        android:visible="false" />
+    <item
+        android:id="@+id/navRoute"
+        android:icon="@drawable/ic_nav_network"
+        android:title="分流"
+        android:visible="false" />
 </menu>

@@ -9,13 +9,14 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import app.wuad.core.DnsSubStore
 import app.wuad.core.DnsUpStore
+import app.wuad.core.NetworkSwitch
 import app.wuad.core.Prefs
 import app.wuad.core.RuleStore
 import app.wuad.databinding.FragDnsBinding
 import app.wuad.databinding.ItemDnsBinding
 import app.wuad.vpn.WuadVpnService
 
-class DnsFragment : Fragment() {
+class DnsFragment : Fragment(), NetworkAware {
     private var _b: FragDnsBinding? = null
     private val bind get() = _b!!
     private lateinit var rules: RulesPage
@@ -33,9 +34,10 @@ class DnsFragment : Fragment() {
         rules.attach()
         bind.swDns.setOnCheckedChangeListener { _, on ->
             if (bindingSwitches) return@setOnCheckedChangeListener
-            Prefs.dnsOn = on
+            val prep = NetworkSwitch.setDns(requireContext(), on)
+            (activity as? MainActivity)?.applyNetwork(prep)
             Toast.makeText(requireContext(), if (on) "DNS 去广告开" else "DNS 去广告关", Toast.LENGTH_SHORT).show()
-            (activity as? MainActivity)?.syncNetwork()
+            onNetworkChanged()
         }
         bind.btnDnsAdd.setOnClickListener {
             val item = DnsUpStore.add(bind.dnsNewName.text.toString(), bind.dnsNewUrl.text.toString())
@@ -101,6 +103,13 @@ class DnsFragment : Fragment() {
     override fun onDestroyView() {
         _b = null
         super.onDestroyView()
+    }
+
+    override fun onNetworkChanged() {
+        if (_b == null) return
+        bindingSwitches = true
+        bind.swDns.isChecked = Prefs.dnsOn
+        bindingSwitches = false
     }
 
     private fun paintUps() {

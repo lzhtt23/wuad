@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="?attr/colorSurface"
+    android:clipToPadding="false"
     android:fillViewport="true"
     android:overScrollMode="ifContentScrolls">
 
@@ -12,22 +14,30 @@
         android:orientation="vertical"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="36dp">
+        android:paddingTop="10dp"
+        android:paddingBottom="24dp">
 
         <TextView
             style="@style/Wuad.PageTitle"
             android:text="GKD" />
 
+        <TextView
+            style="@style/Wuad.PageKicker"
+            android:layout_marginTop="2dp"
+            android:paddingStart="2dp"
+            android:text="开屏跳过 · 无障碍自动点击" />
+
         <LinearLayout
+            android:id="@+id/gkdHero"
             style="@style/Wuad.SwitchRow"
             android:layout_marginTop="16dp">
             <LinearLayout style="@style/Wuad.SwitchBody">
                 <TextView style="@style/Wuad.SwitchTitle" android:text="跳过广告" />
-                <TextView style="@style/Wuad.SwitchSub" android:text="无障碍按需点开屏「跳过」" />
+                <TextView style="@style/Wuad.SwitchSub" android:text="无障碍按需点开屏「跳过」，同一条 20 秒内不连点" />
             </LinearLayout>
             <com.google.android.material.switchmaterial.SwitchMaterial
                 android:id="@+id/swSkip"
+                style="@style/Wuad.Switch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
         </LinearLayout>
@@ -45,6 +55,25 @@
 
         <TextView
             style="@style/Wuad.Section"
+            android:text="内置社区规则" />
+
+        <TextView
+            style="@style/Wuad.Caption"
+            android:layout_marginTop="0dp"
+            android:paddingBottom="8dp"
+            android:text="离线快照，开箱可用；新增的三个社区源默认关闭，打开后立即并入规则列表。版权归原作者。" />
+
+        <LinearLayout
+            android:id="@+id/sourceBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:paddingStart="18dp"
+            android:paddingEnd="12dp" />
+
+        <TextView
+            style="@style/Wuad.Section"
             android:text="分类（正式 GKD）" />
 
         <TextView
@@ -59,7 +88,8 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp" />
+            android:paddingStart="18dp"
+            android:paddingEnd="12dp" />
 
         <TextView
             style="@style/Wuad.Section"
@@ -81,56 +111,66 @@
 
         <TextView
             style="@style/Wuad.Section"
-            android:text="订阅" />
-
-        <TextView
-            android:id="@+id/presetLine"
-            style="@style/Wuad.Caption"
-            android:layout_marginTop="0dp"
-            android:paddingBottom="8dp" />
-
-        <EditText
-            android:id="@+id/url"
-            style="@style/Wuad.Field"
-            android:layout_marginTop="0dp"
-            android:hint="GKD 订阅地址"
-            android:inputType="textUri" />
+            android:text="在线订阅（Lin-arm 默认源）" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal">
-            <Button
-                android:id="@+id/btnSaveUrl"
-                style="@style/Wuad.RowBtn"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:text="保存地址" />
-            <Button
-                android:id="@+id/btnUpdate"
-                style="@style/Wuad.RowBtn"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:text="更新规则" />
-        </LinearLayout>
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="14dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-            <Button
-                android:id="@+id/btnPreset"
-                style="@style/Wuad.RowBtn"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:text="停用预置" />
-            <Button
-                android:id="@+id/btnRestore"
-                style="@style/Wuad.RowBtn"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:text="恢复预置" />
+            <TextView
+                android:id="@+id/presetLine"
+                style="@style/Wuad.Caption"
+                android:layout_marginTop="0dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:paddingBottom="6dp" />
+
+            <EditText
+                android:id="@+id/url"
+                style="@style/Wuad.Field"
+                android:layout_marginTop="0dp"
+                android:hint="GKD 订阅地址"
+                android:inputType="textUri" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/btnSaveUrl"
+                    style="@style/Wuad.RowBtn"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="保存地址" />
+                <Button
+                    android:id="@+id/btnUpdate"
+                    style="@style/Wuad.RowBtn"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="更新规则" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/btnPreset"
+                    style="@style/Wuad.RowBtn"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="停用预置" />
+                <Button
+                    android:id="@+id/btnRestore"
+                    style="@style/Wuad.RowBtn"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="恢复预置" />
+            </LinearLayout>
         </LinearLayout>
 
         <TextView
@@ -151,12 +191,12 @@
                     style="@style/Wuad.SwitchSub"
                     android:text="按应用查看，点进下一页" />
             </LinearLayout>
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="@color/muted"
-                android:textSize="22sp" />
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="打开规则列表"
+                android:src="@drawable/ic_chevron"
+                app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
