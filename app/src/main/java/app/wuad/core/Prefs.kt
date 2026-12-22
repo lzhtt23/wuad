@@ -33,6 +33,16 @@ object Prefs {
         get() = sp.getBoolean("skip", true)
         set(v) { sp.edit().putBoolean("skip", v).apply() }
 
+    /** 通知栏「暂停防护」：暂停时 desired 视为 OFF，但保留 dnsOn/routeOn 原值以便恢复。 */
+    var guardPaused: Boolean
+        get() = sp.getBoolean("guard_paused", false)
+        set(v) { sp.edit().putBoolean("guard_paused", v).apply() }
+
+    /** 从通知恢复防护时若缺少 VPN 授权：置 true，通知提示用户打开 App 完成授权。 */
+    var keepAliveAwaitAuth: Boolean
+        get() = sp.getBoolean("keepalive_await_auth", false)
+        set(v) { sp.edit().putBoolean("keepalive_await_auth", v).apply() }
+
     var routeOn: Boolean
         // 新安装默认 DNS-only（不再一打开就弹 VPN 授权）；已保存的 "route" 键值不受影响。
         get() = sp.getBoolean("route", false)

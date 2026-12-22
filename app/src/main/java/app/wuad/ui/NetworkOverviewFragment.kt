@@ -26,6 +26,7 @@ class NetworkOverviewFragment : Fragment(), NetworkAware {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        painting = true
         bind.swDns.setOnCheckedChangeListener { _, on ->
             if (painting) return@setOnCheckedChangeListener
             val prep = NetworkSwitch.setDns(requireContext(), on)

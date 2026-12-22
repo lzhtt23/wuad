@@ -2,7 +2,7 @@
 
 Android 侧载：一份 `VpnService` 在 **DNS 去广告** 与 **mihomo 全隧道代理** 之间互斥接管，另加 **GKD 开屏跳过**。
 
-当前版本 **0.5.0**（`versionCode` 87）。应用显示名 **kdclash**，`applicationId` 仍为 `app.wuad`（老用户可直接覆盖安装）。仅 **arm64-v8a**。
+当前版本 **0.5.1**（`versionCode` 88）。应用显示名 **kdclash**，`applicationId` 仍为 `app.wuad`（老用户可直接覆盖安装）。仅 **arm64-v8a**。
 
 公开时只发本目录 `wuad-android/`，源码对照见 [docs/SOURCE.md](docs/SOURCE.md)。
 
@@ -11,6 +11,7 @@ Android 侧载：一份 `VpnService` 在 **DNS 去广告** 与 **mihomo 全隧�
 > - **内置秋风广告规则**：[TG-Twilight/AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) `main`（GPL-3.0，2026-12-02 快照，commit `b70d71b6`）随应用打包，DNS-only 与 VPN 全隧道共用同一份拦截集合。
 > - **GKD 内置社区规则**：在 Lin-arm 默认源之外，离线内置 Dear-Ded（清净）、664873568、ltt2077（聚合）三个近期活跃社区源，默认关闭、可在 GKD 页一键启用；保留 Lin-arm 在线更新。
 > - 界面按 FlClash 的信息架构与视觉语言重做（暖深色 + 橙色强调、大圆角卡片、悬浮 Dock、动态取色与日夜主题）。
+> - **0.5.1 后台保活通知**：单一常驻通知（id 41，`KeepAliveService`，渠道 `keepalive`）显示当前接管状态（VPN 全隧道 / DNS 去广告 / 防护已暂停 / GKD 待命 / 等待开启），带「暂停防护 / 恢复防护」操作按钮；通知栏暂停会停掉网络接管但保留原开关，恢复时若后台缺 VPN 授权会提示打开 App 完成授权；开机与划掉任务后自动恢复保活。
 > - 本地构建前先执行 `python fetch_mihomo.py` 放入 `libmihomo.so`（该二进制按原 `.gitignore` 不提交）。
 
 ---
@@ -54,7 +55,8 @@ Android 只能挂一个 VPN。把 AdGuard DNS 保护、FLClash 分流、GKD 开�
 
 Android 只能挂一个 VPN。作者原先同时用 AdGuard DNS、FLClash、GKD，前两个互踢，所以合成这一份侧载应用。
 
-0.5.0 已实现：
+0.5.1 已实现：
+- 单一常驻通知 + 前台保活（VPN 全隧道 / DNS 去广告 / GKD 待命三种状态，通知栏暂停与恢复，开机恢复）
 - DNS-only 与 VPN 全隧道互斥接管：VPN 关掉 DNS 自动接手，VPN 开启时 DNS-only 暂停
 - VPN 全隧道自带 DNS 与广告规则：mihomo fake-ip + 国内直连解析 + 海外 DoH 走 PROXY，`wuad-dns-ads` 规则集始终挂载
 - 内置秋风广告规则（AWAvenue-Ads-Rule，GPL-3.0）与三个 GKD 社区规则离线快照
@@ -123,6 +125,15 @@ Android 只能挂一个 VPN。作者原先同时用 AdGuard DNS、FLClash、GKD�
 - ColorOS 引导：限制设置无障碍、耗电 / 自启动、锁定最近任务
 - 前台服务保活：`START_STICKY`、划掉任务不立刻拆隧道
 
+### 后台保活与通知栏
+
+- 唯一常驻通知由 `KeepAliveService`（前台服务 `specialUse`，通知 id 41，渠道 `keepalive`，`IMPORTANCE_LOW`、无声无震动无角标）持有；`WuadVpnService` 不再自己弹通知，所以任意时刻只有一条通知。
+- 文案随实际状态变化：`VPN 全隧道 · 代理与广告过滤运行中` / `DNS 去广告运行中` / `防护已暂停 · 点此恢复` / `GKD 跳过引擎待命中` / `等待开启防护`；从通知恢复却缺 VPN 授权时显示「请打开 kdclash 完成授权」。
+- 通知按钮：「暂停防护」置 `guardPaused=true`，状态机目标变 OFF（停隧道，保留 `dnsOn/routeOn` 原值），保活通知继续存活；「恢复防护」清暂停并按原开关恢复。恢复时若需要系统 VPN 授权而当前在后台，只保存「待授权」标记并更新通知，不崩溃不循环；打开 kdclash 后由 `MainActivity.onResume` 的 `NetworkSwitch.sync` 发起授权。
+- 应用内手动打开 DNS 或 VPN 会自动清掉暂停态。仅开 GKD（DNS/VPN 都关、跳过开）时也有「GKD 跳过引擎待命中」的前台保活。
+- 保活触发点：`WuadApp.onCreate`、`NetworkSwitch` 每次协调、`BootReceiver`（开机 / 应用更新）、`WuadSkipService` 连接/销毁/解绑、GKD 页跳过开关与预置开关、任务被划掉后约 2 秒的 `AlarmManager` 重启。
+- **限制**：没有任何前台服务能对抗所有 OEM 的强杀/省电策略。要稳定保活请允许 kdclash 通知、把 kdclash 加入电池优化白名单（不限制后台）、允许自启动/后台运行，并在最近任务里锁定。
+
 三家逐项对标见 [docs/COVERAGE.md](docs/COVERAGE.md)。
 
 ---
@@ -157,8 +168,9 @@ Android 只能挂一个 VPN。作者原先同时用 AdGuard DNS、FLClash、GKD�
 
 1. 从 [Releases](../../releases) 下 APK，侧载。
 2. 打开引导：无障碍（ColorOS 在「限制设置」）、耗电/自启动、最近任务锁定。
-3. 关掉系统私人 DNS。
-4. 首页打开总开关。需要节点再填机场订阅。
+3. 允许 kdclash 通知（Android 13+ 会弹通知权限），关闭电池优化，并在国产 ROM 里允许自启动/后台运行。
+4. 关掉系统私人 DNS。
+5. 首页打开总开关。需要节点再填机场订阅。
 
 最低 Android 8（API 26），目标 API 35。只编了 arm64。
 

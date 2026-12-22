@@ -1,6 +1,5 @@
 package app.wuad.vpn
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -10,7 +9,6 @@ import android.net.NetworkRequest
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
-import androidx.core.app.NotificationCompat
 import app.wuad.R
 import app.wuad.core.ClashConfig
 import app.wuad.core.EventStore
@@ -20,7 +18,6 @@ import app.wuad.core.NetMode
 import app.wuad.core.NetworkSwitch
 import app.wuad.core.Prefs
 import app.wuad.dns.WuadDnsServer
-import app.wuad.ui.MainActivity
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -36,7 +33,6 @@ class WuadVpnService : VpnService() {
         when (intent?.action) {
             ACTION_STOP -> {
                 stopTunnel()
-                stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -45,13 +41,14 @@ class WuadVpnService : VpnService() {
                 return START_STICKY
             }
         }
-        startForeground(42, notify())
+        // 通知与前台保活由 KeepAliveService(id 41) 独占，本服务不再 startForeground。
         startTunnel()
         return START_STICKY
     }
 
     override fun onDestroy() {
         stopTunnel()
+        KeepAliveService.sync(this)
         super.onDestroy()
     }
 
@@ -62,6 +59,7 @@ class WuadVpnService : VpnService() {
         Prefs.vpnWanted = false
         Prefs.routeOn = false
         NetworkSwitch.onSystemRevoke()
+        KeepAliveService.sync(this)
         stopSelf()
     }
 
@@ -70,7 +68,7 @@ class WuadVpnService : VpnService() {
         val target = NetworkSwitch.desired()
         if (target == NetMode.OFF) {
             current.set(NetMode.OFF)
-            stopForeground(STOP_FOREGROUND_REMOVE)
+            KeepAliveService.sync(this)
             stopSelf()
             return
         }
@@ -134,6 +132,7 @@ class WuadVpnService : VpnService() {
         tun = fd
         running.set(true)
         current.set(target)
+        KeepAliveService.sync(this)
         watchUnderlying()
         if (target == NetMode.DNS_ONLY) {
             try {
@@ -251,21 +250,6 @@ class WuadVpnService : VpnService() {
         return if (bits.isEmpty()) "隧道空转" else bits.joinToString(" + ")
     }
 
-    private fun notify() = NotificationCompat.Builder(this, "vpn")
-        .setContentTitle(getString(R.string.vpn_notify_title))
-        .setContentText(getString(R.string.vpn_notify_text))
-        .setSmallIcon(R.drawable.ic_notify)
-        .setOngoing(true)
-        .setContentIntent(
-            PendingIntent.getActivity(
-                this,
-                0,
-                Intent(this, MainActivity::class.java),
-                PendingIntent.FLAG_IMMUTABLE
-            )
-        )
-        .build()
-
     companion object {
         const val ACTION_STOP = "app.wuad.STOP_VPN"
         const val ACTION_RELOAD = "app.wuad.RELOAD_VPN"
@@ -276,17 +260,32 @@ class WuadVpnService : VpnService() {
         fun currentMode(): NetMode = if (running.get()) current.get() else NetMode.OFF
 
         fun start(ctx: Context) {
-            val i = Intent(ctx, WuadVpnService::class.java)
-            ctx.startForegroundService(i)
+            val app = ctx.applicationContext
+            try {
+                // 同进程已有 KeepAliveService 前台保活，这里用普通 startService 即可（后台受限失败只记日志）。
+                app.startService(Intent(app, WuadVpnService::class.java))
+            } catch (e: Exception) {
+                KeepAliveService.log(app, "VPN 服务启动失败", e)
+            }
         }
 
         fun stop(ctx: Context) {
-            ctx.startService(Intent(ctx, WuadVpnService::class.java).setAction(ACTION_STOP))
+            val app = ctx.applicationContext
+            try {
+                app.startService(Intent(app, WuadVpnService::class.java).setAction(ACTION_STOP))
+            } catch (e: Exception) {
+                KeepAliveService.log(app, "VPN 服务停止失败", e)
+            }
         }
 
         fun reload(ctx: Context) {
             if (!running.get()) return
-            ctx.startService(Intent(ctx, WuadVpnService::class.java).setAction(ACTION_RELOAD))
+            val app = ctx.applicationContext
+            try {
+                app.startService(Intent(app, WuadVpnService::class.java).setAction(ACTION_RELOAD))
+            } catch (e: Exception) {
+                KeepAliveService.log(app, "VPN 服务重载失败", e)
+            }
         }
 
         fun restoreIfWanted(ctx: Context): Intent? {

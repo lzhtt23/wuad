@@ -17,4 +17,5 @@ object MihomoNative {
     external fun start(binPath: String, workDir: String, fd: Int): Int
     external fun stop(pid: Int)
     external fun kill(pid: Int)
+    external fun reap(pid: Int): Int
 }

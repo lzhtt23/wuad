@@ -69,6 +69,30 @@
         </service>
 
         <service
+            android:name=".vpn.KeepAliveService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="kdclash 常驻保活通知：显示 DNS 去广告 / VPN 全隧道 / GKD 待命状态，并提供暂停与恢复操作" />
+        </service>
+
+        <receiver
+            android:name=".vpn.KeepAliveReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".vpn.BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <service
             android:name=".skip.WuadSkipService"
             android:exported="true"
             android:label="@string/skip_service_label"

@@ -28,6 +28,7 @@ class DnsFragment : Fragment(), NetworkAware {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        bindingSwitches = true
         DnsUpStore.init(requireContext())
         DnsSubStore.init(requireContext())
         rules = RulesPage(this, bind.rules, "dns")

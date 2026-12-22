@@ -6,4 +6,7 @@
     <string name="vpn_notify_title">kdclash 网络栈运行中</string>
     <string name="vpn_notify_text">DNS 与 VPN 自动互斥接管，按当前模式拦截广告。</string>
     <string name="channel_vpn">隧道</string>
+    <string name="keepalive_channel">后台保活</string>
+    <string name="keepalive_action_pause">暂停防护</string>
+    <string name="keepalive_action_resume">恢复防护</string>
 </resources>

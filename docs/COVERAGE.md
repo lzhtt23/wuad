@@ -165,6 +165,22 @@
 
 ## 5. 给 Release / README 的短表
 
+## 4.1 后台保活与通知栏（0.5.1）
+
+| 能力 | 状态 | 本项目怎么做 |
+| --- | --- | --- |
+| 单一常驻通知 | 覆盖 | `KeepAliveService`（FGS `specialUse`，通知 id 41，渠道 `keepalive`，低优先级无声无震动） |
+| 状态化文案 | 覆盖 | `KeepAliveLogic.notificationText`：VPN 全隧道 / DNS 去广告 / 暂停 / GKD 待命 / 等待开启 / 待授权 |
+| 通知栏暂停与恢复 | 覆盖 | `KeepAliveReceiver` 显式广播，`Prefs.guardPaused` 驱动状态机；后台恢复缺授权只提示，不崩溃不循环 |
+| 仅 GKD 时的保活 | 覆盖 | `skipOn=true` 也保留「GKD 跳过引擎待命中」前台通知 |
+| 开机 / 更新后恢复 | 覆盖 | `BootReceiver`（`BOOT_COMPLETED` + `MY_PACKAGE_REPLACED`）按需 ensure + `NetworkSwitch.sync` |
+| 划掉任务后重启 | 覆盖 | `onTaskRemoved` → `AlarmManager.setAndAllowWhileIdle` 约 2 秒 → `KeepAliveReceiver` 重启（无需精确闹钟权限） |
+| 对抗 OEM 强杀 | 部分 | FGS + `START_STICKY` + 重启；仍需用户允许通知、关闭电池优化、允许自启动并锁定任务 |
+
+---
+
+## 5. 给 Release / README 的短表
+
 | 用户原软件用法 | 能不能迁过来 | 迁完注意 |
 | --- | --- | --- |
 | AdGuard 只开 DNS 保护 + 订阅名单 | 能 | 关掉私人 DNS；公众号页内广告不要指望 |

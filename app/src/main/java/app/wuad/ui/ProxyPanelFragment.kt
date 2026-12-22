@@ -37,6 +37,7 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        painting = true
         SubStore.init(requireContext())
         bind.nodeList.layoutManager = LinearLayoutManager(requireContext())
         bind.nodeList.adapter = adapter

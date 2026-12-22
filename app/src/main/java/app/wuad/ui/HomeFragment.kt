@@ -44,6 +44,8 @@ class HomeFragment : Fragment(), NetworkAware {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        // 配置变更重建时，先屏蔽视图状态恢复触发的 checked 回调，避免误改网络开关。
+        painting = true
         if (Build.VERSION.SDK_INT >= 33) notifyPermit.launch(Manifest.permission.POST_NOTIFICATIONS)
         playEntrance()
         // 主电源按钮：开启 = DNS 去广告接管；关闭 = DNS 与 VPN 全部关闭（按状态机收敛到 OFF）。

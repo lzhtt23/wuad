@@ -26,6 +26,7 @@ class RouteFragment : Fragment(), NetworkAware {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        bindingSwitches = true
         SubStore.init(requireContext())
         rules = RulesPage(this, bind.rules, "route")
         rules.attach()

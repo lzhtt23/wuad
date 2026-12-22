@@ -98,6 +98,14 @@ object MihomoEngine {
             if (p > 1 && alive(p)) MihomoNative.kill(p)
             killStrays()
             Thread.sleep(80)
+            // fork 出的子进程退出后必须 waitpid 回收，否则 /proc 里会留下僵尸 libmihomo.so。
+            var tries = 0
+            while (p > 1 && tries < 12) {
+                val r = try { MihomoNative.reap(p) } catch (_: Throwable) { -1 }
+                if (r != 0) break
+                Thread.sleep(25)
+                tries++
+            }
         } catch (_: Throwable) {
         }
         pid = -1

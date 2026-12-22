@@ -16,6 +16,7 @@ import app.wuad.core.RouteStore
 import app.wuad.core.RuleStore
 import app.wuad.core.SubFetch
 import app.wuad.core.SubStore
+import app.wuad.vpn.KeepAliveService
 import kotlin.concurrent.thread
 
 class WuadApp : Application() {
@@ -33,6 +34,9 @@ class WuadApp : Application() {
                 NotificationChannel("vpn", getString(R.string.channel_vpn), NotificationManager.IMPORTANCE_LOW)
             )
         }
+        // 单一常驻通知（id 41，渠道 keepalive）：Application 启动时按当前开关/暂停态决定是否保活。
+        KeepAliveService.createChannel(this)
+        KeepAliveService.sync(this)
         thread(name = "rules-load", isDaemon = true) {
             RuleStore.init(this)
             RouteStore.init(this)

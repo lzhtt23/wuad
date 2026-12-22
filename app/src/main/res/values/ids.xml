@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 兼容旧调用方的 Tab ID；不再放进 BottomNavigationView 的菜单，避免超过 5 项上限。 -->
+    <item name="navDns" type="id" />
+    <item name="navRoute" type="id" />
+</resources>

@@ -23,6 +23,7 @@ import app.wuad.core.RuleUpdater
 import app.wuad.databinding.FragGkdBinding
 import app.wuad.databinding.ItemGkdSourceBinding
 import app.wuad.skip.WuadSkipService
+import app.wuad.vpn.KeepAliveService
 import com.google.android.material.R as MR
 import com.google.android.material.switchmaterial.SwitchMaterial
 
@@ -38,6 +39,8 @@ class GkdFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        // 视图状态会在 onViewCreated 与 onResume 之间恢复；先上锁，避免恢复出的 checked=true 被当成用户点击。
+        bindingSwitches = true
         bind.swSkip.setOnCheckedChangeListener { _, on ->
             if (bindingSwitches) return@setOnCheckedChangeListener
             Prefs.skipOn = on
@@ -45,6 +48,7 @@ class GkdFragment : Fragment() {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 Toast.makeText(requireContext(), "打开「kdclash · 跳过引擎」", Toast.LENGTH_LONG).show()
             }
+            KeepAliveService.sync(requireContext())
             paintA11y()
         }
         bind.a11yLine.setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
@@ -83,6 +87,7 @@ class GkdFragment : Fragment() {
         bind.btnPreset.setOnClickListener {
             if (RuleStore.gkdPresetOn()) RuleStore.removeGkdPreset() else RuleStore.enableGkd(true)
             Toast.makeText(requireContext(), "预置状态已改", Toast.LENGTH_SHORT).show()
+            KeepAliveService.sync(requireContext())
             paintMeta()
         }
         bind.btnRestore.setOnClickListener {

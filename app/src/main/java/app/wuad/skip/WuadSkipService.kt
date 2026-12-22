@@ -16,6 +16,7 @@ import app.wuad.core.GkdSelector
 import app.wuad.core.Prefs
 import app.wuad.core.RuleStore
 import app.wuad.core.SplashHunt
+import app.wuad.vpn.KeepAliveService
 import java.util.concurrent.ConcurrentHashMap
 
 class WuadSkipService : AccessibilityService() {
@@ -34,6 +35,17 @@ class WuadSkipService : AccessibilityService() {
         EventStore.ensure(this)
         EventStore.add("sys", "跳过引擎已接管", "这是启动。点上开屏才会出现「点击 淘宝」")
         GkdScope.refresh(this)
+        KeepAliveService.sync(this)
+    }
+
+    override fun onDestroy() {
+        KeepAliveService.sync(this)
+        super.onDestroy()
+    }
+
+    override fun onUnbind(intent: android.content.Intent?): Boolean {
+        KeepAliveService.sync(this)
+        return super.onUnbind(intent)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {

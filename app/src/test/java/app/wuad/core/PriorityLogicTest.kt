@@ -1,6 +1,7 @@
 package app.wuad.core
 
 import app.wuad.dns.DnsCodec
+import app.wuad.vpn.KeepAliveLogic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -366,6 +367,44 @@ class PriorityLogicTest {
         assertEquals(target, NetSwitchLogic.onGranted(target))
         // 回滚到某快照后再推 desired：仍按该快照决定模式
         assertEquals(NetMode.DNS_ONLY, NetSwitchLogic.desired(NetSwitchLogic.onDenied(before, null).routeOn, NetSwitchLogic.onDenied(before, null).dnsOn))
+    }
+
+    @Test
+    fun guard_paused_is_off_and_resumes_original_target() {
+        // 暂停态：无论 dnsOn / routeOn 是什么，desired 都是 OFF
+        assertEquals(NetMode.OFF, NetSwitchLogic.desired(true, true, paused = true))
+        assertEquals(NetMode.OFF, NetSwitchLogic.desired(true, false, paused = true))
+        assertEquals(NetMode.OFF, NetSwitchLogic.desired(false, true, paused = true))
+        // 恢复（paused=false）：按原 dnsOn / routeOn 回到原目标
+        assertEquals(NetMode.VPN_FULL, NetSwitchLogic.afterPause(false, routeOn = true, dnsOn = true))
+        assertEquals(NetMode.DNS_ONLY, NetSwitchLogic.afterPause(false, routeOn = false, dnsOn = true))
+        assertEquals(NetMode.OFF, NetSwitchLogic.afterPause(false, routeOn = false, dnsOn = false))
+        assertEquals(NetMode.OFF, NetSwitchLogic.afterPause(true, routeOn = true, dnsOn = true))
+        // 暂停期间改开关仍是 OFF
+        assertEquals(NetMode.OFF, NetSwitchLogic.afterVpnStopped(dnsOn = true, paused = true))
+        assertEquals(NetMode.OFF, NetSwitchLogic.afterDnsChanged(true, true, paused = true))
+    }
+
+    @Test
+    fun keepalive_needed_and_notification_text() {
+        assertFalse(KeepAliveLogic.needed(false, false, false, paused = false))
+        // 暂停态仍保活，便于从通知恢复
+        assertTrue(KeepAliveLogic.needed(false, false, false, paused = true))
+        assertTrue(KeepAliveLogic.needed(true, false, false, false))
+        assertTrue(KeepAliveLogic.needed(false, true, false, false))
+        assertTrue(KeepAliveLogic.needed(false, false, true, false))
+
+        assertEquals(KeepAliveLogic.TEXT_VPN, KeepAliveLogic.notificationText(NetMode.VPN_FULL, true, false))
+        assertEquals(KeepAliveLogic.TEXT_DNS, KeepAliveLogic.notificationText(NetMode.DNS_ONLY, true, false))
+        assertEquals(KeepAliveLogic.TEXT_PAUSED, KeepAliveLogic.notificationText(NetMode.VPN_FULL, true, true))
+        assertEquals(KeepAliveLogic.TEXT_GKD, KeepAliveLogic.notificationText(NetMode.OFF, true, false))
+        assertEquals(KeepAliveLogic.TEXT_IDLE, KeepAliveLogic.notificationText(NetMode.OFF, false, false))
+        assertEquals(KeepAliveLogic.TEXT_AWAIT_AUTH, KeepAliveLogic.notificationText(NetMode.OFF, true, false, true))
+        assertEquals("VPN 全隧道 · 代理与广告过滤运行中", KeepAliveLogic.TEXT_VPN)
+        assertEquals("DNS 去广告运行中", KeepAliveLogic.TEXT_DNS)
+        assertEquals("防护已暂停 · 点此恢复", KeepAliveLogic.TEXT_PAUSED)
+        assertEquals("GKD 跳过引擎待命中", KeepAliveLogic.TEXT_GKD)
+        assertEquals("等待开启防护", KeepAliveLogic.TEXT_IDLE)
     }
 
     @Test

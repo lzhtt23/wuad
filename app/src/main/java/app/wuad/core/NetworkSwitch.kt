@@ -3,6 +3,7 @@ package app.wuad.core
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
+import app.wuad.vpn.KeepAliveService
 import app.wuad.vpn.WuadVpnService
 
 /** 当前生效的网络接管模式。 */
@@ -12,7 +13,8 @@ enum class NetMode { OFF, DNS_ONLY, VPN_FULL }
 object NetSwitchLogic {
     data class Pref(val dnsOn: Boolean, val routeOn: Boolean)
 
-    fun desired(routeOn: Boolean, dnsOn: Boolean): NetMode = when {
+    fun desired(routeOn: Boolean, dnsOn: Boolean, paused: Boolean = false): NetMode = when {
+        paused -> NetMode.OFF
         routeOn -> NetMode.VPN_FULL
         dnsOn -> NetMode.DNS_ONLY
         else -> NetMode.OFF
@@ -25,10 +27,14 @@ object NetSwitchLogic {
     fun onGranted(current: Pref): Pref = current
 
     /** 界面停止 VPN（routeOn=false）后的目标：DNS 开关仍开则转 DNS_ONLY，而不是退出服务。 */
-    fun afterVpnStopped(dnsOn: Boolean): NetMode = desired(false, dnsOn)
+    fun afterVpnStopped(dnsOn: Boolean, paused: Boolean = false): NetMode = desired(false, dnsOn, paused)
 
     /** 界面关闭 DNS（dnsOn=false）后：VPN 在跑就仍是 VPN_FULL（广告规则照常生效），否则 OFF。 */
-    fun afterDnsChanged(routeOn: Boolean, dnsOn: Boolean): NetMode = desired(routeOn, dnsOn)
+    fun afterDnsChanged(routeOn: Boolean, dnsOn: Boolean, paused: Boolean = false): NetMode =
+        desired(routeOn, dnsOn, paused)
+
+    /** 暂停/恢复：暂停只改变接管目标，不动 dnsOn/routeOn；恢复后按原开关回到 DNS_ONLY / VPN_FULL。 */
+    fun afterPause(paused: Boolean, routeOn: Boolean, dnsOn: Boolean): NetMode = desired(routeOn, dnsOn, paused)
 }
 
 /**
@@ -55,14 +61,14 @@ object NetworkSwitch {
     private var rollback: Snap? = null
 
     /** 由 Prefs 推出的目标模式。 */
-    fun desired(): NetMode = NetSwitchLogic.desired(Prefs.routeOn, Prefs.dnsOn)
+    fun desired(): NetMode = NetSwitchLogic.desired(Prefs.routeOn, Prefs.dnsOn, Prefs.guardPaused)
 
     /** 实际运行模式（服务实际建立的隧道类型；未运行时为 OFF）。 */
     fun state(): NetMode = WuadVpnService.currentMode()
 
-    fun setDns(ctx: Context, on: Boolean): Intent? = change(ctx) { Prefs.dnsOn = on }
+    fun setDns(ctx: Context, on: Boolean): Intent? = change(ctx, resume = on) { Prefs.dnsOn = on }
 
-    fun setVpn(ctx: Context, on: Boolean): Intent? = change(ctx) { Prefs.routeOn = on }
+    fun setVpn(ctx: Context, on: Boolean): Intent? = change(ctx, resume = on) { Prefs.routeOn = on }
 
     /** 按当前 Prefs 重新协调；返回非空 Intent 时需界面发起授权后再回调 [onConsentResult]。 */
     fun sync(ctx: Context): Intent? = synchronized(lock) {
@@ -70,6 +76,7 @@ object NetworkSwitch {
         if (intent == null) {
             rollback = null
             applied = Snap(Prefs.dnsOn, Prefs.routeOn)
+            Prefs.keepAliveAwaitAuth = false
         } else if (rollback == null) {
             rollback = applied
         }
@@ -82,12 +89,14 @@ object NetworkSwitch {
             val appCtx = ctx.applicationContext
             if (granted) {
                 rollback = null
+                Prefs.keepAliveAwaitAuth = false
                 val again = reconcile(appCtx)
                 if (again == null) applied = Snap(Prefs.dnsOn, Prefs.routeOn)
                 return
             }
             val back = NetSwitchLogic.onDenied(rollback?.toPref(), applied?.toPref())
             rollback = null
+            Prefs.keepAliveAwaitAuth = false
             Prefs.dnsOn = back.dnsOn
             Prefs.routeOn = back.routeOn
             applied = Snap(back.dnsOn, back.routeOn)
@@ -107,9 +116,12 @@ object NetworkSwitch {
         }
     }
 
-    private inline fun change(ctx: Context, mutate: () -> Unit): Intent? = synchronized(lock) {
+    private inline fun change(ctx: Context, resume: Boolean, mutate: () -> Unit): Intent? = synchronized(lock) {
         val appCtx = ctx.applicationContext
         val prev = Snap(Prefs.dnsOn, Prefs.routeOn)
+        // 从 App 手动打开 DNS / VPN 即视为用户主动恢复防护，清掉暂停态。
+        if (resume) Prefs.guardPaused = false
+        Prefs.keepAliveAwaitAuth = false
         mutate()
         val intent = reconcile(appCtx)
         if (intent == null) {
@@ -126,6 +138,7 @@ object NetworkSwitch {
         if (target == NetMode.OFF) {
             Prefs.vpnWanted = false
             if (WuadVpnService.running.get()) WuadVpnService.stop(ctx)
+            KeepAliveService.sync(ctx)
             return null
         }
         if (!WuadVpnService.running.get()) {
@@ -134,12 +147,17 @@ object NetworkSwitch {
             } catch (_: Exception) {
                 null
             }
-            if (prep != null) return prep
+            if (prep != null) {
+                KeepAliveService.sync(ctx)
+                return prep
+            }
             Prefs.vpnWanted = true
+            KeepAliveService.ensure(ctx)
             WuadVpnService.start(ctx)
             return null
         }
         Prefs.vpnWanted = true
+        KeepAliveService.ensure(ctx)
         // 同一个 VpnService 内按目标模式重建隧道：切换前 stopTunnel()，不会残留旧模式。
         WuadVpnService.reload(ctx)
         return null

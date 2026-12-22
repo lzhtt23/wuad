@@ -37,26 +37,48 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
+        // 配置变更重建时 FragmentManager 已经恢复了旧的 Tab 页，先按 tag 接回 pages，避免再新建一份叠在上面。
+        restorePages()
         bind.nav.setOnItemSelectedListener { item ->
             show(item.itemId)
             true
         }
         val extra = intent.getStringExtra("tab")
-        pendingNetPage = intent.getStringExtra("net_page") ?: when (extra) {
-            "dns" -> "dns"
-            "route", "config" -> "config"
-            "proxy" -> "proxy"
-            "tools" -> "tools"
-            else -> null
-        }
-        pendingTab = when (extra) {
-            "dns", "network", "route", "proxy", "config", "tools" -> TAB_NETWORK
-            "gkd" -> TAB_GKD
-            "settings" -> TAB_SETTINGS
-            else -> TAB_HOME
+        val savedTab = savedInstanceState?.getInt(STATE_TAB, 0) ?: 0
+        if (savedTab != 0) {
+            // 重建：沿用当前 Tab；子页（网络分段等）由各自的 Fragment 自己恢复。
+            pendingTab = savedTab
+            currentTab = savedTab
+        } else {
+            pendingNetPage = intent.getStringExtra("net_page") ?: when (extra) {
+                "dns" -> "dns"
+                "route", "config" -> "config"
+                "proxy" -> "proxy"
+                "tools" -> "tools"
+                else -> null
+            }
+            pendingTab = when (extra) {
+                "dns", "network", "route", "proxy", "config", "tools" -> TAB_NETWORK
+                "gkd" -> TAB_GKD
+                "settings" -> TAB_SETTINGS
+                else -> TAB_HOME
+            }
         }
         bind.nav.selectedItemId = pendingTab
-        if (pages.isEmpty()) show(pendingTab)
+        show(pendingTab)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (currentTab != 0) outState.putInt(STATE_TAB, currentTab)
+    }
+
+    private fun restorePages() {
+        val known = setOf(TAB_HOME, TAB_NETWORK, TAB_GKD, TAB_SETTINGS)
+        supportFragmentManager.fragments.forEach { f ->
+            val tab = f.tag?.toIntOrNull() ?: return@forEach
+            if (tab in known) pages.putIfAbsent(tab, f)
+        }
     }
 
     override fun onResume() {
@@ -122,15 +144,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun show(id: Int) {
+        restorePages()
         val fm = supportFragmentManager.beginTransaction()
         pages.values.forEach { fm.hide(it) }
         val page = pages.getOrPut(id) {
-            when (id) {
-                TAB_NETWORK, TAB_DNS, TAB_ROUTE -> NetworkFragment()
-                TAB_GKD -> GkdFragment()
-                TAB_SETTINGS -> SettingsFragment()
-                else -> HomeFragment()
-            }
+            supportFragmentManager.findFragmentByTag(id.toString())
+                ?: when (id) {
+                    TAB_NETWORK, TAB_DNS, TAB_ROUTE -> NetworkFragment()
+                    TAB_GKD -> GkdFragment()
+                    TAB_SETTINGS -> SettingsFragment()
+                    else -> HomeFragment()
+                }
         }
         if (!page.isAdded) fm.add(R.id.pager, page, id.toString())
         fm.show(page)
@@ -139,7 +163,6 @@ class MainActivity : AppCompatActivity() {
             pendingNetPage?.let { page.openPage(it); pendingNetPage = null }
         }
         if (currentTab != id) {
-            currentTab = id
             page.view?.let { v ->
                 v.animate().cancel()
                 v.alpha = 0f
@@ -152,9 +175,11 @@ class MainActivity : AppCompatActivity() {
                     .start()
             }
         }
+        currentTab = id
     }
 
     companion object {
+        private const val STATE_TAB = "kd_tab"
         val TAB_HOME = R.id.navHome
         val TAB_NETWORK = R.id.navNetwork
         val TAB_GKD = R.id.navGkd

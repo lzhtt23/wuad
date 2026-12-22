@@ -6,6 +6,7 @@
 #include <errno.h>
 #include <string.h>
 #include <android/log.h>
+#include <sys/wait.h>
 
 #define TAG "wuad-mihomo"
 
@@ -51,4 +52,18 @@ Java_app_wuad_core_MihomoNative_stop(JNIEnv *env, jclass clazz, jint pid) {
 JNIEXPORT void JNICALL
 Java_app_wuad_core_MihomoNative_kill(JNIEnv *env, jclass clazz, jint pid) {
     if (pid > 1) kill((pid_t) pid, SIGKILL);
+}
+
+/*
+ * Reap the forked mihomo child so it does not stay behind as a zombie after stop().
+ * Returns 1 when the child was reaped, 0 while it is still alive, -1 if it is not our child.
+ */
+JNIEXPORT jint JNICALL
+Java_app_wuad_core_MihomoNative_reap(JNIEnv *env, jclass clazz, jint pid) {
+    if (pid <= 1) return -1;
+    int status = 0;
+    pid_t r = waitpid((pid_t) pid, &status, WNOHANG);
+    if (r == 0) return 0;
+    if (r == (pid_t) pid) return 1;
+    return -1;
 }

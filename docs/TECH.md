@@ -10,7 +10,8 @@ Android 全局只能有一个 `VpnService`。AdGuard DNS 保护、FLClash TUN、
 
 ```
 App 进程
-├── WuadVpnService          系统唯一隧道
+├── KeepAliveService        唯一前台服务 / 常驻通知（id 41，渠道 keepalive）
+├── WuadVpnService          系统唯一隧道（不再自己 startForeground）
 │   ├── Dns-only 模式       只路由上游 DNS 地址（对照 AdGuard DNS 保护）
 │   └── TUN 0.0.0.0/0       分流开着时 IPv4 全流量进 gvisor
 │                           （TUN_IPV6 默认 false，不声明 ::/0）
@@ -86,6 +87,16 @@ App 进程
 - 选择器异常吞在无障碍线程，避免把 VPN 进程一起打死。
 - 不做快照录制、不做选择器 IDE、不做网页 CSS 规则。
 
+## 后台保活与通知栏（0.5.1）
+
+- **唯一通知拥有者**：`vpn/KeepAliveService.kt`，前台服务 `foregroundServiceType="specialUse"`（`PROPERTY_SPECIAL_USE_FGS_SUBTYPE` 说明用途），通知 id 41，渠道 `keepalive`（`IMPORTANCE_LOW`、`setSound(null, null)`、无震动、无角标）。通知 `ongoing` + `onlyAlertOnce` + `showWhen=false` + `FOREGROUND_SERVICE_IMMEDIATE`，小图标 `ic_notify`，点击打开 `MainActivity`。
+- **文案**（`KeepAliveLogic.notificationText`，按实际 `WuadVpnService.currentMode()`）：`VPN_FULL` →「VPN 全隧道 · 代理与广告过滤运行中」；`DNS_ONLY` →「DNS 去广告运行中」；暂停 →「防护已暂停 · 点此恢复」；待授权 →「请打开 kdclash 完成授权」；仅 `skipOn` →「GKD 跳过引擎待命中」；其余 →「等待开启防护」。
+- **不重复通知**：`WuadVpnService` 的 `startForeground / stopForeground / notify()` 已移除；`NetworkSwitch.reconcile` 在启动/重载 `WuadVpnService` 前 `KeepAliveService.ensure(ctx)`，再用普通 `startService` 启动（同进程已有 FGS 保活）；`desired=OFF` 时停 `WuadVpnService`，再由 `KeepAliveService.sync` 决定是否停止保活（`needed = paused || dnsOn || routeOn || skipOn`）。
+- **暂停 / 恢复**：通知 action 走显式 BroadcastReceiver `KeepAliveReceiver`（`exported=false`）。暂停置 `Prefs.guardPaused=true`，`NetSwitchLogic.desired(..., paused=true)` 恒为 `OFF`，停隧道但保留 `dnsOn/routeOn`，保活通知继续存活（`needed` 含 `paused`）。恢复清 `guardPaused` 后按原开关走 `NetworkSwitch.sync`；若后台缺 VPN 授权（`prepare` 返回 Intent），不启动 Activity、不循环，只置 `Prefs.keepAliveAwaitAuth=true` 并更新通知；用户打开 App 后 `MainActivity.onResume` 的 `NetworkSwitch.sync` 会再次拿到 Intent 发起系统授权，`onConsentResult` 清掉待授权标记。用户在 App 里手动打开 DNS/VPN（`setDns(true)` / `setVpn(true)`）自动清 `guardPaused`。
+- **触发点**：`WuadApp.onCreate`（建渠道 + 首次按需 sync）、`NetworkSwitch` 每次 `sync/change/onConsentResult` 后的 `reconcile`、`WuadVpnService` 建好/销毁/`onRevoke`、`WuadSkipService.onServiceConnected/onDestroy/onUnbind`、`GkdFragment` 的跳过开关与预置开关、`BootReceiver`（`BOOT_COMPLETED` + `MY_PACKAGE_REPLACED`，`exported=true`）、`KeepAliveService.onTaskRemoved` 用 `AlarmManager.setAndAllowWhileIdle` 约 2 秒后经 `KeepAliveReceiver` 重启（不需要精确闹钟权限）。
+- **异常安全**：所有 `startForegroundService/startService` 都包 `try/catch`，Android 12+ 后台限制下失败写 `EventStore`（「保活通知启动失败」「VPN 服务启动失败」等）不崩溃；`START_STICKY`。
+- **限制**：FGS 只能降低被回收概率，不能对抗所有 OEM 强杀/省电策略；需用户允许通知、关闭电池优化（不限制后台）、允许自启动并锁定最近任务。系统 `onRevoke` 仍停掉一切并回滚 `routeOn=false`，此时保活通知按 `skipOn/dnsOn` 留在「等待开启防护」或「GKD 跳过引擎待命中」。
+
 ## 权限（清单里有的）
 
 | 权限 | 用途 |
@@ -122,7 +133,7 @@ App 进程
 ## 构建与二进制
 
 - `applicationId`：`app.wuad`
-- 版本：`0.5.0` / `versionCode 87`，应用显示名 kdclash
+- 版本：`0.5.1` / `versionCode 88`，应用显示名 kdclash
 - minSdk 26 / targetSdk 35 / compileSdk 35
 - Kotlin + ViewBinding，无 Compose
 - `fetch_mihomo.py` 只下载官方 gz，解到 `app/src/main/jniLibs/arm64-v8a/libmihomo.so`
