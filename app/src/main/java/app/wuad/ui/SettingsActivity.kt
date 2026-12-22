@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import app.wuad.core.DnsUpStore
 import app.wuad.core.Prefs
+import app.wuad.core.RuleStore
 import app.wuad.core.SubStore
 import app.wuad.databinding.ActivitySettingsBinding
 import app.wuad.databinding.ItemDnsBinding
@@ -20,6 +21,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         bind = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(bind.root)
+        RuleStore.init(this)
         DnsUpStore.init(this)
         SubStore.init(this)
         bind.customBlock.setText(Prefs.customBlock)
@@ -56,10 +58,11 @@ class SettingsActivity : AppCompatActivity() {
             Toast.makeText(this, "已添加 ${item.name}，隧道会重载", Toast.LENGTH_SHORT).show()
         }
         bind.btnSave.setOnClickListener {
-            Prefs.customBlock = bind.customBlock.text.toString()
-            Prefs.customAllow = bind.customAllow.text.toString()
+            RuleStore.replaceCustomDnsFromText(
+                bind.customBlock.text.toString(),
+                bind.customAllow.text.toString()
+            )
             Prefs.checkOnOpen = bind.checkOnOpen.isChecked
-            WuadVpnService.reload(this)
             Toast.makeText(this, "已保存。当前 DNS ${Prefs.dnsUpstream}", Toast.LENGTH_SHORT).show()
         }
         paintDns()

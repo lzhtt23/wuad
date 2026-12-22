@@ -67,13 +67,16 @@ object DnsSubStore {
         hit.url = u
         persist()
         syncLegacy(hit)
+        syncDns()
         return true
     }
 
     fun setEnabled(id: String, on: Boolean) {
         val hit = synchronized(items) { items.find { it.id == id } } ?: return
+        if (hit.enabled == on) return
         hit.enabled = on
         persist()
+        syncDns()
     }
 
     fun delete(id: String) {
@@ -83,6 +86,7 @@ object DnsSubStore {
             file(app, id).delete()
         } catch (_: Exception) {
         }
+        syncDns()
     }
 
     fun restorePresets() {
@@ -93,6 +97,16 @@ object DnsSubStore {
             items.addAll(custom)
         }
         persist()
+        syncDns()
+    }
+
+    /** 订阅启停/删除会改变生效名单：重新合并后同步 provider，VPN 在跑就重载。 */
+    private fun syncDns() {
+        if (!::app.isInitialized) return
+        try {
+            DnsRuleSync.sync(app)
+        } catch (_: Exception) {
+        }
     }
 
     fun normalize(raw: String): String? {

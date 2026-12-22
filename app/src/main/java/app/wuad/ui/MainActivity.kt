@@ -1,6 +1,7 @@
 package app.wuad.ui
 
 import android.os.Bundle
+import android.view.animation.DecelerateInterpolator
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -16,6 +17,7 @@ import app.wuad.vpn.WuadVpnService
 class MainActivity : AppCompatActivity() {
     private lateinit var bind: ActivityMainBinding
     private val pages = HashMap<Int, Fragment>()
+    private var currentTab = 0
 
     private val vpnPermit = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == RESULT_OK) {
@@ -89,7 +91,22 @@ class MainActivity : AppCompatActivity() {
             }
         }
         if (!page.isAdded) fm.add(R.id.pager, page, id.toString())
-        fm.show(page).commit()
+        fm.show(page)
+        fm.commitNow()
+        if (currentTab != id) {
+            currentTab = id
+            page.view?.let { v ->
+                v.animate().cancel()
+                v.alpha = 0f
+                v.translationY = 14f * resources.displayMetrics.density
+                v.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(240L)
+                    .setInterpolator(DecelerateInterpolator())
+                    .start()
+            }
+        }
     }
 
     companion object {

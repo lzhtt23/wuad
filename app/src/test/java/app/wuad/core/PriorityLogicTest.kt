@@ -264,15 +264,15 @@ class PriorityLogicTest {
         val lines = ClashConfig.fakeIpFilterLines(true)
         assertEquals(lines.size, lines.distinct().size)
         val ns = ClashConfig.nameserverYaml(true, "127.0.0.1:1053", "1.1.1.1", true)
-        assertTrue(ns.contains("nameserver-policy"))
-        assertTrue(ns.contains("127.0.0.1:1053"))
-        assertTrue(ns.contains("https://8.8.8.8/dns-query#PROXY"))
-        assertTrue(ns.contains("https://1.1.1.1/dns-query#PROXY"))
-        assertTrue(ns.contains("geosite:cn"))
-        assertFalse(ns.contains("+.qq.com"))
+        assertTrue(ns.contains("- \"127.0.0.1:1053\""))
+        assertFalse(ns.contains("nameserver-policy"))
+        assertFalse(ns.contains("dns-query"))
+        assertFalse(ns.contains("1.1.1.1"))
         assertFalse(ns.contains("223.5.5.5"))
-        assertFalse(ClashConfig.nameserverYaml(false, "127.0.0.1:1053", "1.1.1.1", true).contains("nameserver-policy"))
-        assertTrue(ClashConfig.nameserverYaml(false, "127.0.0.1:1053", "1.1.1.1", true).contains("1.1.1.1"))
+        val off = ClashConfig.nameserverYaml(false, "127.0.0.1:1053", "1.1.1.1", true)
+        assertFalse(off.contains("nameserver-policy"))
+        assertFalse(off.contains("1053"))
+        assertTrue(off.contains("- \"1.1.1.1\""))
         assertTrue(ClashConfig.dnsHijackLines().contains("tcp://any:53"))
         assertTrue(ClashConfig.dnsHijackLines().contains("8.8.8.8:53"))
         assertTrue(ClashConfig.dnsHijackLines().contains("tcp://[2001:4860:4860::8888]:53"))
@@ -284,6 +284,57 @@ class PriorityLogicTest {
         assertEquals("off", ClashConfig.processMode())
         assertFalse(ClashConfig.TUN_AUTO_DETECT)
         assertFalse(ClashConfig.TUN_IPV6)
+    }
+
+    @Test
+    fun dns_ads_domains_follow_blocked_priority() {
+        val preset = setOf(
+            "Ads.Example.com.", "tracker.example.org", "dup.example.com",
+            "dup.example.com", "sub.removed.example.com"
+        )
+        val allow = setOf("good.example.com", "except.example.com.")
+        val block = setOf(
+            "Custom.Example.NET.", "except.example.com", "good.example.com",
+            "tracker.example.org"
+        )
+        val deleted = setOf("removed.example.com", "TRACKER.example.org.")
+
+        // 预置开：放行 > 自定义拦截 > 预置；删除只作用于预置，父域删除连带子域。
+        val on = ClashConfig.effectiveDnsDomains(preset, true, allow, block, deleted)
+        assertEquals(
+            listOf("ads.example.com", "custom.example.net", "dup.example.com", "tracker.example.org"),
+            on
+        )
+
+        // 预置关：只导出自定义拦截（仍受放行约束，删除不影响自定义拦截）。
+        val off = ClashConfig.effectiveDnsDomains(preset, false, allow, block, deleted)
+        assertEquals(listOf("custom.example.net", "tracker.example.org"), off)
+
+        // 放行域名的子域同样放行，且不会误伤后缀相似的域名。
+        assertTrue(ClashConfig.isDnsHostAllowed("a.good.example.com", allow))
+        assertTrue(ClashConfig.isDnsHostAllowed("good.example.com", allow))
+        assertFalse(ClashConfig.isDnsHostAllowed("notgood.example.com", allow))
+        assertEquals("ads.example.com", ClashConfig.normalizeDnsHost("  Ads.Example.COM. "))
+
+        // 预置关且无自定义拦截：不导出任何域名。
+        assertEquals(
+            emptyList<String>(),
+            ClashConfig.effectiveDnsDomains(preset, false, allow, emptySet(), deleted)
+        )
+    }
+
+    @Test
+    fun dns_ads_provider_text_and_yaml() {
+        assertEquals("", ClashConfig.providerText(emptyList()))
+        assertEquals("+.a.example.com\n+.b.example.com\n", ClashConfig.providerText(listOf("a.example.com", "b.example.com")))
+
+        val yaml = ClashConfig.dnsRuleProviderYaml(true)
+        assertTrue(yaml.contains("${ClashConfig.DNS_ADS_PROVIDER}:\n    type: file"))
+        assertTrue(yaml.contains("behavior: domain"))
+        assertTrue(yaml.contains("format: text"))
+        assertTrue(yaml.contains("path: ./ruleset/${ClashConfig.DNS_ADS_PROVIDER}.txt"))
+        assertEquals("", ClashConfig.dnsRuleProviderYaml(false))
+        assertEquals("- RULE-SET,${ClashConfig.DNS_ADS_PROVIDER},REJECT", ClashConfig.dnsAdsRuleLine())
     }
 
     @Test

@@ -11,9 +11,13 @@ object Blocklist {
     @Volatile
     var ready: Boolean = false
         private set
+    /** 已加载名单对应的订阅快照：启用项 + 文件大小/修改时间。变了就必须重新合并。 */
+    @Volatile
+    private var loadedSig: String = ""
 
     fun load(ctx: Context) {
         DnsSubStore.init(ctx)
+        val sig = fingerprint(ctx)
         val set = HashSet<String>(180000)
         var ate = false
         DnsSubStore.enabled().forEach { sub ->
@@ -30,6 +34,27 @@ object Blocklist {
         hosts = set
         size.set(set.size)
         ready = true
+        loadedSig = sig
+    }
+
+    /** 启用的订阅增删、或名单文件被更新后重新合并；返回是否发生了重载。 */
+    fun refreshIfStale(ctx: Context): Boolean {
+        val sig = fingerprint(ctx)
+        if (ready && sig == loadedSig) return false
+        load(ctx)
+        return true
+    }
+
+    private fun fingerprint(ctx: Context): String {
+        return try {
+            DnsSubStore.enabled().joinToString("|") { sub ->
+                val f = DnsSubStore.file(ctx, sub.id)
+                val state = if (f.exists()) "${f.length()}:${f.lastModified()}" else "asset"
+                "${sub.id}:${sub.url}:$state"
+            }
+        } catch (_: Exception) {
+            "error"
+        }
     }
 
     private fun eat(ctx: Context, updated: File, asset: String, set: HashSet<String>) {
@@ -49,17 +74,21 @@ object Blocklist {
 
     fun blocked(host: String): Boolean {
         if (!Prefs.dnsOn) return false
-        val h = host.trim().lowercase().trimEnd('.')
+        val h = ClashConfig.normalizeDnsHost(host)
         if (h.isEmpty()) return false
-        val allow = RuleStore.dnsCustom().filter { it.action == "allow" }.map { it.host }
-        if (allow.any { h == it || h.endsWith(".$it") }) return false
-        val extra = RuleStore.dnsCustom().filter { it.action == "block" }.map { it.host }
+        val custom = RuleStore.dnsCustom()
+        val allow = custom.filter { it.action == "allow" }
+            .map { ClashConfig.normalizeDnsHost(it.host) }.filter { it.isNotEmpty() }.toSet()
+        if (ClashConfig.isDnsHostAllowed(h, allow)) return false
+        val extra = custom.filter { it.action == "block" }
+            .map { ClashConfig.normalizeDnsHost(it.host) }.filter { it.isNotEmpty() }.toSet()
         if (match(h, extra)) return true
         if (!RuleStore.dnsPresetOn()) return false
-        if (h in RuleStore.dnsDeleted()) return false
+        val deleted = RuleStore.dnsDeleted().map { ClashConfig.normalizeDnsHost(it) }.toSet()
+        if (h in deleted) return false
         var cur = h
         while (true) {
-            if (cur in RuleStore.dnsDeleted()) return false
+            if (cur in deleted) return false
             val dot = cur.indexOf('.')
             if (dot <= 0 || dot == cur.lastIndex) break
             cur = cur.substring(dot + 1)
@@ -80,6 +109,20 @@ object Blocklist {
             .filter { it.contains(q) && it !in del }
             .take(limit)
             .toList()
+    }
+
+    /**
+     * 导出当前 VPN 全隧道要拦截的域名（已按放行/预置开关/手动删除处理）。
+     * 与 blocked() 的判定顺序保持一致，VPN 规则集与本地 DNS 过滤才不会有行为差异。
+     */
+    fun ruleDomains(): List<String> {
+        if (!ready) return emptyList()
+        val custom = try { RuleStore.dnsCustom() } catch (_: Exception) { emptyList() }
+        val allow = custom.filter { it.action == "allow" }.map { it.host }.toSet()
+        val block = custom.filter { it.action == "block" }.map { it.host }.toSet()
+        val deleted = try { RuleStore.dnsDeleted() } catch (_: Exception) { emptySet() }
+        val presetOn = try { RuleStore.dnsPresetOn() } catch (_: Exception) { true }
+        return ClashConfig.effectiveDnsDomains(hosts, presetOn, allow, block, deleted)
     }
 
     private fun match(host: String, set: Collection<String>): Boolean {

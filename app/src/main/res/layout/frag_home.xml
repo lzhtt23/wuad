@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
+    android:clipToPadding="false"
     android:fillViewport="true"
     android:overScrollMode="ifContentScrolls">
 
@@ -12,66 +14,253 @@
         android:orientation="vertical"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="36dp">
+        android:paddingTop="10dp"
+        android:paddingBottom="24dp">
 
         <TextView
+            android:id="@+id/homeTitle"
             style="@style/Wuad.PageTitle"
-            android:text="首页" />
+            android:text="无广告" />
 
+        <TextView
+            style="@style/Wuad.PageKicker"
+            android:layout_marginTop="2dp"
+            android:paddingStart="2dp"
+            android:text="DNS 拦截 · 分流路由 · 开屏跳过" />
+
+        <!-- 状态主卡：状态胶囊 + 大圆形电源按钮 -->
         <LinearLayout
-            style="@style/Wuad.SwitchRow"
-            android:layout_marginTop="16dp">
-            <LinearLayout style="@style/Wuad.SwitchBody">
+            android:id="@+id/heroCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_hero"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="20dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingEnd="12dp">
+
                 <TextView
                     android:id="@+id/heroTitle"
-                    style="@style/Wuad.SwitchTitle"
-                    android:text="未连接" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill"
+                    android:drawableStart="@drawable/bg_dot"
+                    android:drawablePadding="6dp"
+                    android:gravity="center_vertical"
+                    android:paddingStart="10dp"
+                    android:paddingTop="5dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="5dp"
+                    android:text="未连接"
+                    android:textColor="@color/muted"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/heroHeadline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:fontFamily="sans-serif"
+                    android:letterSpacing="-0.02"
+                    android:text="尚未开启防护"
+                    android:textColor="@color/text"
+                    android:textSize="25sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:id="@+id/heroDesc"
                     style="@style/Wuad.SwitchSub"
+                    android:layout_marginTop="6dp"
                     android:ellipsize="end"
-                    android:minLines="2"
-                    android:maxLines="2" />
+                    android:lineSpacingExtra="2dp"
+                    android:maxLines="3"
+                    android:minLines="2" />
             </LinearLayout>
-            <com.google.android.material.switchmaterial.SwitchMaterial
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/swPower"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
+                android:layout_width="92dp"
+                android:layout_height="92dp"
+                android:checkable="true"
+                android:contentDescription="连接或断开网络栈"
+                android:gravity="center"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:paddingLeft="0dp"
+                android:paddingTop="0dp"
+                android:paddingRight="0dp"
+                android:paddingBottom="0dp"
+                android:text=""
+                app:backgroundTint="@color/power_bg"
+                app:cornerRadius="46dp"
+                app:icon="@drawable/ic_power"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconSize="34dp"
+                app:iconTint="@color/power_icon"
+                app:rippleColor="@color/accent_soft"
+                app:strokeColor="@color/power_stroke"
+                app:strokeWidth="2dp"
+                app:toggleCheckedStateOnClick="false" />
         </LinearLayout>
 
         <TextView
             style="@style/Wuad.Section"
-            android:text="连接" />
+            android:text="今日概览" />
 
+        <!-- 3 个指标卡 -->
         <LinearLayout
+            android:id="@+id/metricsRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/tileDns"
+                style="@style/Wuad.Kpi"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground">
+
+                <ImageView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_icon_badge"
+                    android:contentDescription="DNS 拦截"
+                    android:padding="7dp"
+                    android:src="@drawable/ic_stat_dns"
+                    app:tint="@color/accent" />
+
+                <TextView
+                    android:id="@+id/kpiBlock"
+                    style="@style/Wuad.KpiValue"
+                    android:text="0" />
+
+                <TextView
+                    android:id="@+id/titleDns"
+                    style="@style/Wuad.KpiLabel"
+                    android:text="DNS 拦截" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tileRoute"
+                style="@style/Wuad.Kpi"
+                android:layout_marginStart="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground">
+
+                <ImageView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_icon_badge"
+                    android:contentDescription="分流流量"
+                    android:padding="7dp"
+                    android:src="@drawable/ic_stat_route"
+                    app:tint="@color/accent" />
+
+                <TextView
+                    android:id="@+id/kpiTraffic"
+                    style="@style/Wuad.KpiValue"
+                    android:text="—" />
+
+                <TextView
+                    android:id="@+id/titleRoute"
+                    style="@style/Wuad.KpiLabel"
+                    android:text="分流流量" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tileGkd"
+                style="@style/Wuad.Kpi"
+                android:layout_marginStart="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground">
+
+                <ImageView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_icon_badge"
+                    android:contentDescription="跳过点击"
+                    android:padding="7dp"
+                    android:src="@drawable/ic_stat_click"
+                    app:tint="@color/accent" />
+
+                <TextView
+                    android:id="@+id/kpiClick"
+                    style="@style/Wuad.KpiValue"
+                    android:text="0" />
+
+                <TextView
+                    android:id="@+id/titleGkd"
+                    style="@style/Wuad.KpiLabel"
+                    android:text="跳过点击" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/guideWarn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_banner"
+            android:padding="14dp"
+            android:text="锁屏后隧道会丢，先去完成一加保活。"
+            android:textColor="@color/warn"
+            android:textSize="13sp"
+            android:lineSpacingExtra="2dp" />
+
+        <TextView
+            style="@style/Wuad.Section"
+            android:text="分流路由" />
+
+        <!-- 分流卡片 + 胶囊分段出站模式 -->
+        <LinearLayout
+            android:id="@+id/routeCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:padding="16dp">
 
             <LinearLayout
                 android:id="@+id/routeRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center_vertical"
-                android:minHeight="76dp"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="12dp">
+                android:minHeight="52dp"
+                android:orientation="horizontal">
+
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
                     android:paddingEnd="12dp">
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
                         android:text="分流"
                         android:textColor="@color/text"
-                        android:textSize="17sp" />
+                        android:textSize="16sp" />
+
                     <TextView
                         android:id="@+id/nodeLine"
                         android:layout_width="match_parent"
@@ -85,6 +274,7 @@
                         android:textSize="13sp"
                         android:visibility="invisible" />
                 </LinearLayout>
+
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/swRoute"
                     style="@style/Wuad.Switch"
@@ -95,15 +285,25 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
                 android:background="@color/line" />
+
+            <TextView
+                style="@style/Wuad.Caption"
+                android:layout_marginTop="12dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="出站模式" />
 
             <RadioGroup
                 android:id="@+id/modes"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_pill"
                 android:orientation="horizontal"
-                android:padding="6dp">
+                android:padding="4dp">
+
                 <RadioButton
                     android:id="@+id/modeRule"
                     style="@style/Wuad.Segment"
@@ -111,6 +311,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="规则" />
+
                 <RadioButton
                     android:id="@+id/modeGlobal"
                     style="@style/Wuad.Segment"
@@ -118,6 +319,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="全局" />
+
                 <RadioButton
                     android:id="@+id/modeDirect"
                     style="@style/Wuad.Segment"
@@ -130,88 +332,39 @@
 
         <TextView
             style="@style/Wuad.Section"
-            android:text="今日" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="horizontal">
-            <LinearLayout
-                android:id="@+id/tileDns"
-                style="@style/Wuad.Kpi"
-                android:clickable="true"
-                android:focusable="true">
-                <TextView android:id="@+id/kpiBlock" style="@style/Wuad.KpiValue" android:text="0" />
-                <TextView android:id="@+id/titleDns" style="@style/Wuad.KpiLabel" android:text="DNS 拦截" />
-            </LinearLayout>
-            <View
-                android:layout_width="1dp"
-                android:layout_height="match_parent"
-                android:layout_marginVertical="16dp"
-                android:background="@color/line" />
-            <LinearLayout
-                android:id="@+id/tileRoute"
-                style="@style/Wuad.Kpi"
-                android:clickable="true"
-                android:focusable="true">
-                <TextView android:id="@+id/kpiTraffic" style="@style/Wuad.KpiValue" android:text="—" />
-                <TextView android:id="@+id/titleRoute" style="@style/Wuad.KpiLabel" android:text="分流流量" />
-            </LinearLayout>
-            <View
-                android:layout_width="1dp"
-                android:layout_height="match_parent"
-                android:layout_marginVertical="16dp"
-                android:background="@color/line" />
-            <LinearLayout
-                android:id="@+id/tileGkd"
-                style="@style/Wuad.Kpi"
-                android:clickable="true"
-                android:focusable="true">
-                <TextView android:id="@+id/kpiClick" style="@style/Wuad.KpiValue" android:text="0" />
-                <TextView android:id="@+id/titleGkd" style="@style/Wuad.KpiLabel" android:text="跳过点击" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/guideWarn"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_banner"
-            android:padding="14dp"
-            android:text="锁屏后隧道会丢，先去完成一加保活。"
-            android:textColor="@color/warn"
-            android:textSize="13sp"
-            android:lineSpacingExtra="2dp" />
-
-        <TextView
-            style="@style/Wuad.Section"
             android:text="更多" />
 
         <LinearLayout
+            android:id="@+id/moreCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
             android:orientation="vertical">
+
             <Button
                 android:id="@+id/btnNodes"
                 style="@style/Wuad.NavRow"
                 android:text="节点与订阅" />
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="18dp"
+                android:layout_marginEnd="18dp"
                 android:background="@color/line" />
+
             <Button
                 android:id="@+id/btnLogs"
                 style="@style/Wuad.NavRow"
                 android:text="运行日志" />
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="18dp"
+                android:layout_marginEnd="18dp"
                 android:background="@color/line" />
+
             <Button
                 android:id="@+id/btnGuide"
                 style="@style/Wuad.NavRow"

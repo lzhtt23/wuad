@@ -12,20 +12,21 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/line" />
-
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/nav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/card"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_dock"
+        android:elevation="8dp"
+        android:outlineProvider="background"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
         app:elevation="0dp"
-        app:itemActiveIndicatorStyle="@null"
+        app:itemActiveIndicatorStyle="@style/Wuad.NavIndicator"
+        app:itemIconSize="22dp"
         app:itemIconTint="@color/nav_item"
         app:itemRippleColor="@color/accent_soft"
         app:itemTextColor="@color/nav_item"

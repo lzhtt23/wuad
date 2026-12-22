@@ -10,6 +10,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import android.view.animation.DecelerateInterpolator
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
@@ -35,6 +36,8 @@ class HomeFragment : Fragment() {
     private var awaitingVpn = false
     private var paintGen = 0
     private var nodeBusy = false
+    private var shownPower = false
+    private var entered = false
 
     private val vpnPermit = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         awaitingVpn = false
@@ -57,8 +60,11 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         if (Build.VERSION.SDK_INT >= 33) notifyPermit.launch(Manifest.permission.POST_NOTIFICATIONS)
-        bind.swPower.setOnCheckedChangeListener { _, on ->
-            if (bindingSwitches) return@setOnCheckedChangeListener
+        playEntrance()
+        bind.swPower.setOnClickListener {
+            if (bindingSwitches) return@setOnClickListener
+            val on = !bind.swPower.isChecked
+            bind.swPower.isChecked = on
             if (on) {
                 awaitingVpn = true
                 askVpn()
@@ -132,6 +138,38 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /** 首页入场：卡片由下向上淡入，轻微错峰。 */
+    private fun playEntrance() {
+        if (entered) return
+        entered = true
+        val cards = listOf(bind.heroCard, bind.metricsRow, bind.routeCard, bind.moreCard)
+        val dy = 18f * resources.displayMetrics.density
+        cards.forEachIndexed { index, card ->
+            card.alpha = 0f
+            card.translationY = dy
+            card.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(40L + index * 55L)
+                .setDuration(280L)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+        }
+    }
+
+    /** 连接状态变化时，电源按钮给一次很轻的按压反馈。 */
+    private fun pulsePower() {
+        bind.swPower.animate().cancel()
+        bind.swPower.animate()
+            .scaleX(0.92f).scaleY(0.92f)
+            .setDuration(90L)
+            .withEndAction {
+                if (_b == null) return@withEndAction
+                bind.swPower.animate().scaleX(1f).scaleY(1f).setDuration(160L).start()
+            }
+            .start()
+    }
+
     private fun askVpn() {
         val prep = VpnService.prepare(requireContext())
         if (prep != null) vpnPermit.launch(prep) else {
@@ -168,13 +206,24 @@ class HomeFragment : Fragment() {
                     vpn -> R.color.success
                     want -> R.color.warn
                     skip -> R.color.warn
-                    else -> R.color.text
+                    else -> R.color.muted
                 }
             )
         )
+        bind.heroHeadline.text = when {
+            vpn -> "防护运行中"
+            want -> "正在建立隧道"
+            skip -> "仅开屏跳过"
+            else -> "尚未开启防护"
+        }
         val desc = comboDesc(vpn)
         if (bind.heroDesc.text?.toString() != desc) bind.heroDesc.text = desc
-        if (!awaitingVpn && bind.swPower.isChecked != (vpn || want)) bind.swPower.isChecked = vpn || want
+        val powerOn = vpn || want
+        if (!awaitingVpn && bind.swPower.isChecked != powerOn) {
+            bind.swPower.isChecked = powerOn
+            if (shownPower) pulsePower()
+        }
+        shownPower = true
         if (bind.swRoute.isChecked != Prefs.routeOn) bind.swRoute.isChecked = Prefs.routeOn
         bind.kpiBlock.text = EventStore.today("dns").toString()
         bind.kpiClick.text = EventStore.today("click").toString()

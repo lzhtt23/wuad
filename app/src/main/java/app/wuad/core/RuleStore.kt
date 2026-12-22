@@ -60,14 +60,14 @@ object RuleStore {
     fun dnsCustom(): List<DnsItem> = synchronized(dnsCustom) { dnsCustom.filter { !it.deleted } }
 
     fun addDns(host: String, action: String): DnsItem {
-        val item = DnsItem("c-" + UUID.randomUUID().toString().take(8), host.trim().lowercase(), action, false)
+        val item = DnsItem("c-" + UUID.randomUUID().toString().take(8), ClashConfig.normalizeDnsHost(host), action, false)
         synchronized(dnsCustom) { dnsCustom.add(item) }
         persistDns()
         return item
     }
 
     fun editDns(id: String, host: String, action: String) {
-        val h = host.trim().lowercase()
+        val h = ClashConfig.normalizeDnsHost(host)
         if (id.startsWith("c-")) {
             synchronized(dnsCustom) {
                 dnsCustom.find { it.id == id }?.apply {
@@ -84,20 +84,36 @@ object RuleStore {
     }
 
     fun deleteDns(idOrHost: String) {
+        var removed = false
         synchronized(dnsCustom) {
             val hit = dnsCustom.find { it.id == idOrHost || it.host == idOrHost }
             if (hit != null) {
                 dnsCustom.removeAll { it.id == hit.id }
-                persistDns()
-                return
+                removed = true
             }
         }
-        synchronized(dnsDeleted) { dnsDeleted.add(idOrHost.lowercase()) }
+        if (!removed) synchronized(dnsDeleted) { dnsDeleted.add(ClashConfig.normalizeDnsHost(idOrHost)) }
+        persistDns()
+    }
+
+    /**
+     * 旧版 DNS/设置页的整段文本框保存入口。
+     * 用文本框内容整体替换自定义拦截/放行项，并走 persistDns 同一条同步链路，
+     * 避免只写 Prefs 后内存规则与 mihomo provider 仍是旧值。
+     */
+    fun replaceCustomDnsFromText(blockRaw: String, allowRaw: String) {
+        val blocks = Prefs.lines(blockRaw).distinct()
+        val allows = Prefs.lines(allowRaw).distinct()
+        synchronized(dnsCustom) {
+            dnsCustom.clear()
+            blocks.forEach { h -> dnsCustom.add(DnsItem("c-legacy-b-$h", h, "block", false)) }
+            allows.forEach { h -> dnsCustom.add(DnsItem("c-legacy-a-$h", h, "allow", false)) }
+        }
         persistDns()
     }
 
     fun restoreDnsHost(host: String) {
-        synchronized(dnsDeleted) { dnsDeleted.remove(host.lowercase()) }
+        synchronized(dnsDeleted) { dnsDeleted.remove(ClashConfig.normalizeDnsHost(host)) }
         persistDns()
     }
 
@@ -257,6 +273,13 @@ object RuleStore {
             .putStringSet("dns_del", HashSet(dnsDeleted))
             .putString("dns_custom", arr.toString())
             .apply()
+        // 自定义放行/拦截、预置开关、删除/恢复都走这里：立刻重写 provider，VPN 在跑时由 sync 重载。
+        if (::app.isInitialized) {
+            try {
+                DnsRuleSync.sync(app)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun mergePreset(p: GkdItem, e: GkdItem?): GkdItem {

@@ -6,6 +6,12 @@ Android 侧载：一份 `VpnService` 同时做 **DNS 去广告**、**mihomo 分�
 
 公开时只发本目录 `wuad-android/`，源码对照见 [docs/SOURCE.md](docs/SOURCE.md)。
 
+> **Fork 改动（lzhtt23/wuad）**
+> - 界面按 FlClash 的暖深色 + 橙色强调、圆角卡片、悬浮底部 Dock 与轻量动效重做。
+> - **VPN 全隧道下 DNS 广告规则同样生效**：当前生效的 DNS 拦截域名（含 anti-AD / 秋风等自定义订阅、自定义拦截与放行）会同步导出为 mihomo 的 `wuad-dns-ads` 规则集并在分流前 `REJECT`；mihomo 的 DNS 也统一走本机过滤服务器 `127.0.0.1:1053`。规则启停、订阅更新、自定义修改都会触发同步，VPN 运行中内容变化时自动重载。
+> - 保留原 GKD 开屏跳过、GKD json5 订阅与秋风规则兼容能力。
+> - 本地构建前先执行 `python fetch_mihomo.py` 放入 `libmihomo.so`（该二进制按原 `.gitignore` 不提交）。
+
 ---
 
 ## 背景：为什么做这个

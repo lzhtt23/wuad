@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment
 import app.wuad.core.DnsSubStore
 import app.wuad.core.DnsUpStore
 import app.wuad.core.Prefs
+import app.wuad.core.RuleStore
 import app.wuad.databinding.FragDnsBinding
 import app.wuad.databinding.ItemDnsBinding
 import app.wuad.vpn.WuadVpnService
@@ -68,9 +69,11 @@ class DnsFragment : Fragment() {
             paintSubs()
         }
         bind.btnSaveCustom.setOnClickListener {
-            Prefs.customBlock = bind.customBlock.text.toString()
-            Prefs.customAllow = bind.customAllow.text.toString()
-            WuadVpnService.reload(requireContext())
+            RuleStore.init(requireContext())
+            RuleStore.replaceCustomDnsFromText(
+                bind.customBlock.text.toString(),
+                bind.customAllow.text.toString()
+            )
             Toast.makeText(requireContext(), "自定义域名已保存", Toast.LENGTH_SHORT).show()
         }
         bind.btnIgnoreApps.setOnClickListener {

@@ -22,6 +22,7 @@ object ClashConfig {
     const val API = "127.0.0.1:19090"
     const val FAKE_IP_RANGE = "198.18.0.1/16"
     const val TUN_AUTO_DETECT = false
+    const val DNS_ADS_PROVIDER = "wuad-dns-ads"
 
     /**
      * AdGuard DNS-only：系统解析器指向公网 v4/v6，隧道只路由这些地址。
@@ -86,9 +87,101 @@ object ClashConfig {
         copyGeo(ctx, work)
         copyRouteProviders(work)
         SubStore.all().forEach { SubFetch.touchEmpty(it.id) }
+        try {
+            Blocklist.refreshIfStale(ctx)
+        } catch (_: Exception) {
+        }
+        writeDnsAdProvider(ctx, work)
         val cfg = File(work, "config.yaml")
         cfg.writeText(build(work, fd, underlyingIface(ctx)))
         return cfg
+    }
+
+    /**
+     * 把当前生效的 DNS 广告规则导出为 mihomo domain rule-provider。
+     * VPN 全隧道（routeOn）下 fake-ip 不会替所有域名查上游 DNS，因此还需要这份规则集在分流前直接 REJECT。
+     * 返回文件内容是否发生变化。
+     */
+    fun writeDnsAdProvider(ctx: Context, work: File): Boolean {
+        val f = File(work, "ruleset/$DNS_ADS_PROVIDER.txt")
+        val domains = try {
+            Blocklist.refreshIfStale(ctx)
+            Blocklist.ruleDomains()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val text = providerText(domains)
+        val old = if (f.exists()) try { f.readText() } catch (_: Exception) { "" } else ""
+        if (text.isEmpty()) {
+            if (f.exists()) f.delete()
+            return old.isNotEmpty()
+        }
+        if (text == old) return false
+        f.parentFile?.mkdirs()
+        f.writeText(text)
+        return true
+    }
+
+    fun writeDnsAdProvider(ctx: Context): Boolean = writeDnsAdProvider(ctx, workDir(ctx))
+
+    /**
+     * 与 Blocklist.blocked 保持同一优先级：放行 > 自定义拦截 > 预置；预置关闭时只导出自定义拦截。
+     */
+    fun effectiveDnsDomains(
+        preset: Set<String>,
+        presetOn: Boolean,
+        allow: Set<String>,
+        block: Set<String>,
+        deleted: Set<String>
+    ): List<String> {
+        fun clean(raw: String): String = normalizeDnsHost(raw)
+        val allows = allow.map(::clean).filter { it.isNotEmpty() }.toSet()
+        val deletes = deleted.map(::clean).filter { it.isNotEmpty() }.toSet()
+        fun allowed(host: String): Boolean = allows.any { host == it || host.endsWith(".$it") }
+        fun deletedHost(host: String): Boolean {
+            if (deletes.isEmpty()) return false
+            var cur = host
+            while (true) {
+                if (cur in deletes) return true
+                val dot = cur.indexOf('.')
+                if (dot <= 0 || dot == cur.lastIndex) return false
+                cur = cur.substring(dot + 1)
+            }
+        }
+        val out = HashSet<String>()
+        if (presetOn) {
+            preset.forEach { raw ->
+                val h = clean(raw)
+                if (h.isNotEmpty() && !allowed(h) && !deletedHost(h)) out.add(h)
+            }
+        }
+        block.forEach { raw ->
+            val h = clean(raw)
+            if (h.isNotEmpty() && !allowed(h)) out.add(h)
+        }
+        return out.sorted()
+    }
+
+    /** 与 Blocklist.blocked 共用的域名归一化，保证导出规则与本地过滤判定一致。 */
+    fun normalizeDnsHost(raw: String): String = raw.trim().lowercase().trimEnd('.')
+
+    fun isDnsHostAllowed(host: String, allow: Collection<String>): Boolean =
+        allow.any { host == it || host.endsWith(".$it") }
+
+    fun providerText(domains: Collection<String>): String =
+        if (domains.isEmpty()) "" else domains.joinToString("\n", postfix = "\n") { "+.$it" }
+
+    fun dnsAdsRuleLine(): String = "- RULE-SET,$DNS_ADS_PROVIDER,REJECT"
+
+    fun dnsRuleProviderYaml(enabled: Boolean): String {
+        if (!enabled) return ""
+        return """
+  $DNS_ADS_PROVIDER:
+    type: file
+    behavior: domain
+    format: text
+    path: ./ruleset/$DNS_ADS_PROVIDER.txt
+""".trimEnd()
     }
 
     fun build(work: File, fd: Int, iface: String = ""): String {
@@ -98,6 +191,12 @@ object ClashConfig {
         val mode = Prefs.mode.ifBlank { "rule" }
         val providers = StringBuilder()
         val rules = ArrayList<String>()
+        val dnsAdsActive = dnsOn &&
+            File(work, "ruleset/$DNS_ADS_PROVIDER.txt").let { it.exists() && it.length() > 4 }
+        if (dnsAdsActive) {
+            providers.append(dnsRuleProviderYaml(true)).append("\n")
+            rules.add(dnsAdsRuleLine())
+        }
 
         Prefs.featureOff("route").forEach { pkg ->
             if (pkg != "app.wuad") rules.add("- PROCESS-NAME,$pkg,DIRECT")
@@ -240,24 +339,10 @@ ${rules.joinToString("\n")}
         fakeIpFilterLines(hasGeoSite).joinToString("\n") { "    - ${ClashBits.q(it)}" }
 
     fun nameserverYaml(dnsOn: Boolean, ns: String, up: String, geoSite: Boolean): String {
-        if (!dnsOn) {
-            return """
-  nameserver:
-    - ${ClashBits.q(up)}
-""".trimEnd()
-        }
-        val policy = ArrayList<String>()
-        if (geoSite) {
-            policy += "    ${ClashBits.q("geosite:cn")}: ${ClashBits.q(ns)}"
-            policy += "    ${ClashBits.q("geosite:category-ads-all")}: ${ClashBits.q(ns)}"
-        }
-        if (!geoSite) policy += "    ${ClashBits.q("+.cn")}: ${ClashBits.q(ns)}"
+        val server = if (dnsOn) ns else up
         return """
   nameserver:
-    - ${ClashBits.q("https://8.8.8.8/dns-query#PROXY")}
-    - ${ClashBits.q("https://1.1.1.1/dns-query#PROXY")}
-  nameserver-policy:
-${policy.joinToString("\n")}
+    - ${ClashBits.q(server)}
 """.trimEnd()
     }
 

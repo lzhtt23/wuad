@@ -14,6 +14,8 @@ object RuleUpdater {
         val enabled = DnsSubStore.enabled()
         if (enabled.isEmpty()) {
             Blocklist.load(ctx)
+            // 订阅全停或全删后旧 provider 里仍留着上次的域名，必须同步撤销并重载隧道。
+            DnsRuleSync.sync(ctx)
             return "没有启用的 DNS 订阅"
         }
         var ok = 0
@@ -30,6 +32,7 @@ object RuleUpdater {
             }
         }
         Blocklist.load(ctx)
+        DnsRuleSync.sync(ctx)
         Prefs.setLastUpdate("anti", System.currentTimeMillis())
         val head = "名单已更新 ${Blocklist.size.get()} 条（$ok 份成功" + if (fail > 0) "，$fail 份失败" else ""
         return head + "）· " + notes.joinToString("；")
