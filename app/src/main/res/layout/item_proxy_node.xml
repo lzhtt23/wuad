@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<app.wuad.ui.PressFeedbackLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="108dp"
     android:background="@drawable/bg_kpi_card"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?android:attr/selectableItemBackground"
     android:orientation="vertical"
     android:padding="14dp">
 
@@ -30,15 +29,16 @@
 
         <ImageView
             android:id="@+id/nodeCheck"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:layout_marginStart="6dp"
-            android:background="@drawable/bg_icon_badge"
+            android:layout_marginTop="1dp"
+            android:background="@drawable/bg_selection_badge"
             android:contentDescription="当前节点"
-            android:padding="4dp"
+            android:padding="3dp"
             android:src="@drawable/ic_check"
             android:visibility="gone"
-            app:tint="?attr/colorPrimary" />
+            app:tint="?attr/colorOnPrimary" />
     </LinearLayout>
 
     <Space
@@ -74,4 +74,4 @@
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
-</LinearLayout>
+</app.wuad.ui.PressFeedbackLayout>

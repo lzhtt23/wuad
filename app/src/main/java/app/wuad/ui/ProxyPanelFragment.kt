@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -31,12 +32,14 @@ import app.wuad.databinding.ItemProxyNodeBinding
 import com.google.android.material.R as MR
 
 /**
- * FlClash 风格「代理」页：顶栏胶囊工具条（搜索/定位）+ 圆形溢出菜单、横向分组胶囊、
- * 两列节点卡片网格（名称/类型/延迟/选中勾），点击切换节点、点击延迟单测、菜单测整组延迟。
+ * FlClash 风格「代理」页：顶栏胶囊工具条（搜索 / 定位 / 一键测速）+ 圆形溢出菜单、横向分组胶囊、
+ * 两列节点卡片网格（名称/类型/延迟/SelectionBadge 勾），点击节点乐观切换（去抖、失败回滚、无成功 Toast），
+ * 卡片按压为 ink 墨迹 + Haptic + Sparkle（PressFeedbackLayout），点击延迟单独测速。
  */
 class ProxyPanelFragment : Fragment(), NetworkAware {
     private var _b: FragProxyBinding? = null
     private val bind get() = _b!!
+
     private val adapter = NodeAdapter()
     private var groups: List<ProxyGroup> = emptyList()
     private var selectedKey = "PROXY"
@@ -44,7 +47,19 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
     private var sortMode = SORT_DEFAULT
     private var hideTimeout = false
     private var loading = false
+    private var refreshQueued = false
     private var searchOpen = false
+
+    // 乐观选择：groupKey -> 立即显示/提交的节点名；待内核确认后由刷新结果替换。
+    private val optimisticNow = HashMap<String, String>()
+    private val pickSeqByGroup = HashMap<String, Int>()
+    private val pickRunnables = HashMap<String, Runnable>()
+    private var pickSeq = 0
+    private val pickHandler = Handler(Looper.getMainLooper())
+
+    // 一键测速全部节点
+    private var isTestingAll = false
+    private var testingKey = ""
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _b = FragProxyBinding.inflate(inflater, container, false)
@@ -62,6 +77,7 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
 
         bind.btnSearch.setOnClickListener { toggleSearch() }
         bind.btnLocate.setOnClickListener { locateCurrent() }
+        bind.btnTestAll.setOnClickListener { testGroupDelay() }
         bind.btnMore.setOnClickListener { showOverflow() }
         bind.searchBox.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
@@ -72,6 +88,7 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
         })
         selectedKey = if (Prefs.mode == "global") "GLOBAL" else "PROXY"
+        resetTestUi()
         refreshGroups()
     }
 
@@ -85,6 +102,12 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
     }
 
     override fun onDestroyView() {
+        pickHandler.removeCallbacksAndMessages(null)
+        pickRunnables.clear()
+        pickSeqByGroup.clear()
+        optimisticNow.clear()
+        isTestingAll = false
+        testingKey = ""
         _b = null
         super.onDestroyView()
     }
@@ -92,7 +115,11 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
     // ---------- 数据 ----------
 
     private fun refreshGroups() {
-        if (_b == null || loading) return
+        if (_b == null) return
+        if (loading) {
+            refreshQueued = true
+            return
+        }
         loading = true
         if (groups.isEmpty()) bind.groupInfo.text = "正在读取节点…"
         Thread {
@@ -101,18 +128,28 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
                 loading = false
                 if (_b == null) return@post
                 groups = list
+                // 已落地的乐观值让位于内核刷新结果；仍有在途切换的分组保留乐观值直到其结果返回。
+                optimisticNow.keys.toList().forEach { key ->
+                    if (!pickSeqByGroup.containsKey(key)) optimisticNow.remove(key)
+                }
                 if (groups.none { it.key == selectedKey }) {
                     selectedKey = groups.firstOrNull { it.key == "PROXY" }?.key
                         ?: groups.firstOrNull()?.key.orEmpty()
                 }
                 rebuildChips()
                 applyFilter()
+                if (refreshQueued) {
+                    refreshQueued = false
+                    refreshGroups()
+                }
             }
         }.start()
     }
 
     private fun currentGroup(): ProxyGroup? =
         groups.firstOrNull { it.key == selectedKey } ?: groups.firstOrNull()
+
+    private fun shownNowOf(g: ProxyGroup): String = optimisticNow[g.key] ?: g.now
 
     private fun rebuildChips() {
         val ctx = requireContext()
@@ -134,6 +171,7 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
                 ).apply { marginEnd = dp(8) }
                 setOnClickListener {
                     if (selectedKey != g.key) {
+                        performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                         selectedKey = g.key
                         rebuildChips()
                         applyFilter()
@@ -158,7 +196,7 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
         if (_b == null) return
         val g = currentGroup()
         if (g == null) {
-            adapter.submit(emptyList(), "", "")
+            adapter.submit(emptyList(), "", "", false)
             bind.groupInfo.text = ""
             showEmpty(true, "还没有代理节点", "去「配置」添加订阅后即可选择节点。")
             return
@@ -172,12 +210,15 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
             SORT_NAME -> list.sortedBy { it.name.lowercase() }
             else -> list
         }
-        adapter.submit(list, g.now, g.key)
+        val shownNow = shownNowOf(g)
+        val testing = isTestingAll && g.key == testingKey
+        adapter.submit(list, shownNow, g.key, testing)
         val parts = ArrayList<String>()
         parts.add("${g.name} · ${list.size} 个节点")
-        if (g.now.isNotBlank()) parts.add("当前 ${g.now}")
+        if (shownNow.isNotBlank()) parts.add("当前 $shownNow")
         if (query.isNotBlank()) parts.add("搜索「$query」")
         if (hideTimeout) parts.add("已隐藏超时")
+        if (testing) parts.add("正在测试全部节点延迟…")
         bind.groupInfo.text = parts.joinToString(" · ")
         if (list.isEmpty()) {
             when {
@@ -226,7 +267,7 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
             toast("还没有代理节点")
             return
         }
-        val now = g.now.ifBlank { g.nodes.firstOrNull { it.now }?.name.orEmpty() }
+        val now = shownNowOf(g).ifBlank { g.nodes.firstOrNull { it.now }?.name.orEmpty() }
         val pos = adapter.positionOf(now)
         if (pos >= 0) {
             (bind.nodeGrid.layoutManager as? GridLayoutManager)?.scrollToPositionWithOffset(pos, dp(8))
@@ -236,20 +277,45 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
         }
     }
 
+    /**
+     * FlClash `changeProxyDebounce` + 乐观更新：
+     * 1) 立刻把分组选中名切到 [name]（徽标/当前文案同步、无等待），并去抖约 100ms 合并快速连点；
+     * 2) 后台调用 `selectInGroup`，仅接受该分组最新一次请求的结果（旧结果丢弃）；
+     * 3) 成功：不弹 Toast，刷新内核分组；VPN 未运行仅提示「已记下 X，启动 VPN 后生效」；
+     * 4) 失败：撤销乐观值回滚到原选中节点并提示「切换失败：X」。
+     */
     private fun pick(groupKey: String, name: String) {
-        Thread {
-            val ok = try { MihomoApi.selectInGroup(groupKey, name) } catch (_: Exception) { false }
-            Handler(Looper.getMainLooper()).post {
-                if (_b == null) return@post
-                val msg = when {
-                    !ok -> "切换失败：$name"
-                    MihomoEngine.running -> "已切到 $name"
-                    else -> "已记下 $name，启动 VPN 后生效"
+        val g = groups.firstOrNull { it.key == groupKey } ?: return
+        val shownNow = optimisticNow[groupKey] ?: g.now
+        if (shownNow == name) return
+        val seq = ++pickSeq
+        pickSeqByGroup[groupKey] = seq
+        optimisticNow[groupKey] = name
+        applyFilter()
+
+        pickRunnables.remove(groupKey)?.let { pickHandler.removeCallbacks(it) }
+        val run = Runnable {
+            pickRunnables.remove(groupKey)
+            Thread({
+                val ok = try { MihomoApi.selectInGroup(groupKey, name) } catch (_: Exception) { false }
+                Handler(Looper.getMainLooper()).post {
+                    if (pickSeqByGroup[groupKey] != seq) return@post
+                    pickSeqByGroup.remove(groupKey)
+                    if (_b == null) return@post
+                    if (ok) {
+                        if (!MihomoEngine.running) toast("已记下 $name，启动 VPN 后生效")
+                        refreshGroups()
+                    } else {
+                        optimisticNow.remove(groupKey)
+                        applyFilter()
+                        toast("切换失败：$name")
+                        refreshGroups()
+                    }
                 }
-                toast(msg)
-                refreshGroups()
-            }
-        }.start()
+            }, "proxy-pick").start()
+        }
+        pickRunnables[groupKey] = run
+        pickHandler.postDelayed(run, PICK_DEBOUNCE_MS)
     }
 
     private fun testOne(name: String) {
@@ -266,27 +332,48 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
         }.start()
     }
 
+    private fun resetTestUi() {
+        if (_b == null) return
+        bind.btnTestAll.isEnabled = true
+        bind.btnTestAll.alpha = 1f
+        bind.testProgress.visibility = View.GONE
+    }
+
+    /** 顶栏一键测速：测试当前分组全部节点延迟。 */
     private fun testGroupDelay() {
-        val g = currentGroup() ?: return
+        if (isTestingAll) return
+        val g = currentGroup()
+        if (g == null || g.nodes.isEmpty()) {
+            toast("当前分组没有节点")
+            return
+        }
         if (!MihomoEngine.running) {
             toast("VPN 没开，先在仪表盘打开 VPN 全隧道再测速")
             return
         }
+        bind.btnTestAll.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
         val key = g.key
-        bind.groupInfo.text = "正在测试 ${g.name} 延迟…"
-        Thread {
+        isTestingAll = true
+        testingKey = key
+        bind.btnTestAll.isEnabled = false
+        bind.btnTestAll.alpha = 0.2f
+        bind.testProgress.visibility = View.VISIBLE
+        applyFilter()
+        Thread({
             val map = try { MihomoApi.groupDelay(key) } catch (_: Exception) { emptyMap() }
             Handler(Looper.getMainLooper()).post {
+                isTestingAll = false
+                testingKey = ""
                 if (_b == null) return@post
+                resetTestUi()
                 if (map.isEmpty()) {
                     toast("测速失败：内核没响应")
-                } else {
+                } else if (currentGroup()?.key == key) {
                     adapter.applyDelays(map)
-                    toast("测速结束")
                 }
                 applyFilter()
             }
-        }.start()
+        }, "proxy-delay-all").start()
     }
 
     private fun showOverflow() {
@@ -331,13 +418,15 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
         private var rows: List<ProxyNode> = emptyList()
         private var now: String = ""
         private var groupKey: String = "PROXY"
+        private var testing: Boolean = false
         var onPick: (String, String) -> Unit = { _, _ -> }
         var onDelay: (String) -> Unit = {}
 
-        fun submit(v: List<ProxyNode>, nowName: String, key: String) {
+        fun submit(v: List<ProxyNode>, nowName: String, key: String, testingNow: Boolean) {
             rows = v
             now = nowName
             groupKey = key
+            testing = testingNow
             notifyDataSetChanged()
         }
 
@@ -373,17 +462,21 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
         override fun onBindViewHolder(holder: VH, position: Int) {
             val n = rows[position]
             val ctx = holder.itemView.context
-            val selected = n.now || (now.isNotBlank() && n.name == now)
+            // FlClash 选中完全以分组当前选中名为准（含乐观值），不整卡变色。
+            val selected = if (now.isNotBlank()) n.name == now else n.now
             holder.b.nodeName.text = n.name
             holder.b.nodeType.text = n.type.ifBlank { "代理" }
             holder.b.nodeCheck.visibility = if (selected) View.VISIBLE else View.GONE
+            val pendingDelay = testing && n.delay <= 0
             holder.b.nodeDelay.text = when {
+                pendingDelay -> "测速中…"
                 n.delay > 0 -> "${n.delay} ms"
                 n.delay < 0 -> "超时"
                 else -> "测速"
             }
             holder.b.nodeDelay.setTextColor(
                 when {
+                    pendingDelay -> ctx.themeColor(MR.attr.colorOnSurfaceVariant)
                     n.delay in 1..200 -> ctx.getColor(R.color.success)
                     n.delay > 200 -> ctx.getColor(R.color.warn)
                     n.delay < 0 -> ctx.getColor(R.color.danger)
@@ -410,5 +503,6 @@ class ProxyPanelFragment : Fragment(), NetworkAware {
         private const val MENU_DELAY_GROUP = 5
         private const val MENU_REFRESH = 6
         private const val MENU_ALL_NODES = 7
+        private const val PICK_DEBOUNCE_MS = 100L
     }
 }

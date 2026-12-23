@@ -49,10 +49,16 @@ object MihomoApi {
     }
 
     fun setMode(mode: String) {
-        val keep = try { groupOf("PROXY").first } catch (_: Exception) { "" }
         patch("/configs", JSONObject().put("mode", mode).toString())
-        if (mode == "global" && keep.isNotBlank()) {
-            try { selectIn("GLOBAL", keep) } catch (_: Exception) {}
+        if (mode == "global") {
+            // 全局模式 GLOBAL 的成员是 DIRECT/REJECT/AUTO/PROXY（不含真实节点名）：
+            // 必须让 GLOBAL 指向 PROXY，实际出口才跟随 PROXY 当前节点；失败不影响 setMode 语义。
+            try {
+                val g = JSONObject(get("/proxies")).optJSONObject("proxies")?.optJSONObject("GLOBAL") ?: return
+                val target = globalModeTarget(g.optString("now"), jsonStringList(g.optJSONArray("all")))
+                if (target != null) trySelect("GLOBAL", target)
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -153,7 +159,116 @@ object MihomoApi {
         remember(name)
         if (!alive()) return
         selectIn("PROXY", name)
-        try { selectIn("GLOBAL", name) } catch (_: Exception) {}
+        syncGlobal(name)
+    }
+
+    /**
+     * 纯逻辑：GLOBAL 同步目标的尝试顺序。
+     * 优先尝试用户选的 name（仅当 GLOBAL 成员包含它，兼容平铺节点配置）；否则回退 "PROXY"（GLOBAL 指向 PROXY
+     * 即跟随 PROXY 当前节点）；GLOBAL 含 AUTO 时再兜底 AUTO。GLOBAL.all 是 DIRECT/REJECT/AUTO/PROXY 时结果只有 PROXY。
+     */
+    fun globalSyncOrder(name: String, globalAll: List<String>): List<String> {
+        val out = ArrayList<String>()
+        if (name.isNotBlank() && name in globalAll) out.add(name)
+        if ("PROXY" in globalAll) out.add("PROXY")
+        if ("AUTO" in globalAll) out.add("AUTO")
+        return out.distinct()
+    }
+
+    /** 纯逻辑：全局模式需把 GLOBAL 指到 "PROXY" 的条件；已指向 PROXY 或成员不含 PROXY 时返回 null。 */
+    fun globalModeTarget(globalNow: String, globalAll: List<String>): String? =
+        if ("PROXY" in globalAll && globalNow != "PROXY") "PROXY" else null
+
+    private fun jsonStringList(arr: org.json.JSONArray?): List<String> {
+        if (arr == null) return emptyList()
+        val out = ArrayList<String>(arr.length())
+        for (i in 0 until arr.length()) {
+            val s = arr.optString(i)
+            if (s.isNotBlank()) out.add(s)
+        }
+        return out
+    }
+
+    /**
+     * 同步 GLOBAL：按 globalSyncOrder 依次 PUT /proxies/GLOBAL，成功即停。
+     * 真实配置 GLOBAL 成员为 DIRECT/REJECT/AUTO/PROXY，节点名不在其中，因此最终 GLOBAL.now == "PROXY"，
+     * 实际出口跟随 PROXY 当前选中的节点。任何异常静默（不影响主选择结果）。
+     */
+    private fun syncGlobal(name: String) {
+        try {
+            val g = JSONObject(get("/proxies")).optJSONObject("proxies")?.optJSONObject("GLOBAL") ?: return
+            val order = globalSyncOrder(name, jsonStringList(g.optJSONArray("all")))
+            for (target in order) {
+                if (trySelect("GLOBAL", target)) return
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    /** 只读辅助：从 /proxies 的 PROXY / AUTO 列表里过滤出真实节点名（保留顺序）。 */
+    fun realNodesFromProxies(root: JSONObject): List<String> {
+        val all = root.optJSONObject("proxies") ?: return emptyList()
+        val out = LinkedHashSet<String>()
+        for (g in listOf("PROXY", "AUTO")) {
+            val arr = all.optJSONObject(g)?.optJSONArray("all") ?: continue
+            for (i in 0 until arr.length()) {
+                val n = arr.optString(i)
+                if (n.isBlank()) continue
+                val meta = all.optJSONObject(n) ?: continue
+                val type = meta.optString("type", "Unknown")
+                if (!isShell(n, type)) out.add(n)
+            }
+        }
+        return out.toList()
+    }
+
+    /**
+     * 当前可用真实节点名：优先 providerNodes()（file provider 真实节点）；为空再回退 /proxies 的 PROXY/AUTO 列表。
+     * 不修改 providerNodes() 既有语义。
+     */
+    fun availableRealNodes(): List<String> {
+        try {
+            val fromProviders = providerNodes().map { it.name }.filter { it.isNotBlank() }
+            if (fromProviders.isNotEmpty()) return fromProviders.distinct()
+        } catch (_: Exception) {
+        }
+        return try {
+            realNodesFromProxies(JSONObject(get("/proxies")))
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    /**
+     * 纯逻辑：决定 PROXY 应选择哪个节点。
+     * - 无真实候选 → null（保持现状，PROXY 默认 DIRECT）；
+     * - 已选有效真实节点 → 保留；
+     * - 已选 "AUTO" / "PROXY"（有效分组选择）→ 保留；
+     * - 空白 / DIRECT / REJECT / 其他分组壳 / 不在候选列表 → 选第一个真实节点。
+     */
+    fun chooseNode(pref: String, candidates: List<String>): String? {
+        val real = candidates.filter { it.isNotBlank() && !isShell(it, "") }.distinct()
+        if (real.isEmpty()) return null
+        val p = pref.trim()
+        if (p == "AUTO" || p == "PROXY") return p
+        if (p.isNotEmpty() && p !in SHELL_NAMES && p in real) return p
+        return real.first()
+    }
+
+    /**
+     * 节点自愈：按当前 Prefs.node 与可用真实节点，必要时自动选中第一个真实节点并写回 Prefs.node / GLOBAL。
+     * 返回应生效的选择（真实节点名 / AUTO / PROXY），没有任何真实节点时返回 null。
+     */
+    fun healSelection(): String? {
+        val pref = try { Prefs.node } catch (_: Exception) { "" }
+        val chosen = chooseNode(pref, availableRealNodes()) ?: return null
+        if (chosen == "PROXY") return chosen
+        try {
+            // AUTO 为有效分组选择；真实节点（含自动选出的第一个）都由 select 写 Prefs.node 并同步 GLOBAL
+            select(chosen)
+        } catch (_: Exception) {
+        }
+        return chosen
     }
 
     private val GROUP_ORDER = listOf(
@@ -250,12 +365,8 @@ object MihomoApi {
                 "PROXY", "AUTO", "GLOBAL", "" -> trySelect("PROXY", name)
                 else -> trySelect(groupKey, name)
             }
-            // GLOBAL 存在时同步选择（尽力而为，不影响主分组结果）
-            try {
-                val all = JSONObject(get("/proxies")).optJSONObject("proxies")
-                if (all?.has("GLOBAL") == true) trySelect("GLOBAL", name)
-            } catch (_: Exception) {
-            }
+            // GLOBAL 存在时同步：节点名不是 GLOBAL 成员则回退指向 PROXY（GLOBAL 分支点击节点也走这里）
+            syncGlobal(name)
             primary
         } catch (_: Exception) {
             false
@@ -349,6 +460,10 @@ object MihomoApi {
             try { providerNodes().size } catch (_: Exception) { SubFetch.catalogCount() }
         } else {
             SubFetch.catalogCount()
+        }
+        // 运行中刷新订阅后同样自愈选中节点：旧选择是 DIRECT/REJECT/空白/失效时自动选第一个真实节点。
+        if (kernel) {
+            try { healSelection() } catch (_: Exception) {}
         }
         if (n > 0) return "订阅已刷新，$n 个节点"
         if (pulled > 0) return "订阅已刷新，$pulled 个节点"

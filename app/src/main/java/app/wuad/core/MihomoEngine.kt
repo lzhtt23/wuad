@@ -66,10 +66,12 @@ object MihomoEngine {
                         EventStore.add("sys", lastError, "看 mihomo.log")
                     }
                     try { MihomoApi.setMode(Prefs.mode) } catch (_: Exception) {}
+                    // 节点自愈：保留有效真实节点 / AUTO 分组选择；空白、DIRECT、REJECT、失效节点自动选第一个真实节点。
+                    // 必须在 tunStartError 检查之前完成，不影响 VPN 启动失败处理。
                     try {
-                        val keep = Prefs.node
-                        if (keep.isNotBlank()) MihomoApi.select(keep)
-                    } catch (_: Exception) {}
+                        MihomoApi.healSelection()
+                    } catch (_: Exception) {
+                    }
                     Thread.sleep(250)
                     val tunErr = tunStartError(work)
                     if (tunErr != null) {

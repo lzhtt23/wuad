@@ -19,11 +19,10 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.wuad.R
-import app.wuad.core.MihomoApi
-import app.wuad.core.MihomoEngine
 import app.wuad.core.SubFetch
 import app.wuad.core.SubItem
 import app.wuad.core.SubStore
+import app.wuad.vpn.WuadVpnService
 import app.wuad.databinding.FragRouteBinding
 import app.wuad.databinding.ItemConfigCardBinding
 import java.text.SimpleDateFormat
@@ -89,11 +88,10 @@ class RouteFragment : Fragment(), NetworkAware {
     }
 
     private fun setPrimary(id: String) {
+        val appCtx = requireContext().applicationContext
         Thread {
             val ok = try { SubStore.setPrimary(id) } catch (_: Exception) { false }
-            if (ok && MihomoEngine.running) {
-                try { MihomoApi.updateSub() } catch (_: Exception) {}
-            }
+            if (ok) reloadVpn(appCtx)
             Handler(Looper.getMainLooper()).post {
                 if (_b == null) return@post
                 refresh()
@@ -104,13 +102,12 @@ class RouteFragment : Fragment(), NetworkAware {
 
     private fun updateOne(item: SubItem) {
         if (updating.contains(item.id)) return
+        val appCtx = requireContext().applicationContext
         updating.add(item.id)
         refresh()
         Thread {
             val n = try { SubFetch.pull(item) } catch (_: Exception) { -1 }
-            if (n >= 0 && MihomoEngine.running) {
-                try { MihomoApi.updateSub() } catch (_: Exception) {}
-            }
+            if (n >= 0) reloadVpn(appCtx)
             Handler(Looper.getMainLooper()).post {
                 updating.remove(item.id)
                 if (_b == null) return@post
@@ -122,6 +119,7 @@ class RouteFragment : Fragment(), NetworkAware {
 
     private fun updateAll() {
         if (busyAll) return
+        val appCtx = requireContext().applicationContext
         val all = try { SubStore.all() } catch (_: Exception) { emptyList() }
         if (all.isEmpty()) {
             toast("还没有配置")
@@ -136,9 +134,7 @@ class RouteFragment : Fragment(), NetworkAware {
                 val n = try { SubFetch.pull(item) } catch (_: Exception) { -1 }
                 if (n >= 0) ok++
             }
-            if (ok > 0 && MihomoEngine.running) {
-                try { MihomoApi.updateSub() } catch (_: Exception) {}
-            }
+            if (ok > 0) reloadVpn(appCtx)
             Handler(Looper.getMainLooper()).post {
                 busyAll = false
                 updating.clear()
@@ -189,15 +185,14 @@ class RouteFragment : Fragment(), NetworkAware {
     }
 
     private fun confirmDelete(item: SubItem) {
+        val appCtx = requireContext().applicationContext
         AlertDialog.Builder(requireContext())
             .setTitle("删除配置")
             .setMessage("确定删除「${item.name}」？")
             .setPositiveButton("删除") { _, _ ->
                 Thread {
                     try { SubStore.delete(item.id) } catch (_: Exception) {}
-                    if (MihomoEngine.running) {
-                        try { MihomoApi.updateSub() } catch (_: Exception) {}
-                    }
+                    reloadVpn(appCtx)
                     Handler(Looper.getMainLooper()).post {
                         if (_b == null) return@post
                         refresh()
@@ -224,7 +219,8 @@ class RouteFragment : Fragment(), NetworkAware {
                     return@setPositiveButton
                 }
                 refresh()
-                toast("已添加 ${item.name}，长按卡片可更新")
+                toast("已添加 ${item.name}，正在更新…")
+                updateOne(item)
             }
             .setNegativeButton("取消", null)
             .show()
@@ -232,6 +228,7 @@ class RouteFragment : Fragment(), NetworkAware {
 
     private fun showEditDialog(item: SubItem) {
         val ctx = requireContext()
+        val appCtx = ctx.applicationContext
         val name = inputBox(ctx, "名称", item.name)
         val url = inputBox(ctx, "订阅地址", item.url, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         val box = dialogBox(ctx, listOf(name, url))
@@ -240,9 +237,7 @@ class RouteFragment : Fragment(), NetworkAware {
             .setView(box)
             .setPositiveButton("保存") { _, _ ->
                 if (SubStore.edit(item.id, name.text.toString(), url.text.toString())) {
-                    if (MihomoEngine.running) {
-                        try { MihomoApi.updateSub() } catch (_: Exception) {}
-                    }
+                    reloadVpn(appCtx)
                     refresh()
                     toast("已保存")
                 } else {
@@ -279,6 +274,10 @@ class RouteFragment : Fragment(), NetworkAware {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     private fun toast(s: String) = Toast.makeText(requireContext(), s, Toast.LENGTH_SHORT).show()
+    /** 订阅集合/provider 变更后重载 VPN；未运行时 reload 内部直接 no-op。 */
+    private fun reloadVpn(ctx: Context) {
+        try { WuadVpnService.reload(ctx) } catch (_: Exception) {}
+    }
 
     // ---------- 适配器 ----------
 

@@ -21,6 +21,7 @@ import app.wuad.core.RouteStore
 import app.wuad.core.RouteUpdater
 import app.wuad.core.RuleStore
 import app.wuad.core.RuleUpdater
+import app.wuad.core.SubFetch
 import app.wuad.core.TrafficFmt
 import app.wuad.databinding.FragHomeBinding
 import app.wuad.skip.WuadSkipService
@@ -73,7 +74,20 @@ class HomeFragment : Fragment(), NetworkAware {
             if (painting) return@setOnCheckedChangeListener
             val prep = NetworkSwitch.setVpn(requireContext(), on)
             (activity as? MainActivity)?.applyNetwork(prep)
-            toast(if (on) "VPN 全隧道开" else "VPN 全隧道关")
+            if (on) {
+                val nodes = try { SubFetch.catalogCount() } catch (_: Exception) { 0 }
+                if (nodes == 0) {
+                    Toast.makeText(
+                        requireContext(),
+                        "还没有订阅节点：VPN 全隧道仅直连做本机广告过滤，不会代理流量。请到「配置」添加订阅。",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    toast("VPN 全隧道开")
+                }
+            } else {
+                toast("VPN 全隧道关")
+            }
             refresh()
         }
         bind.guideWarn.setOnClickListener { startActivity(Intent(requireContext(), GuideActivity::class.java)) }

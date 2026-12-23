@@ -48,6 +48,29 @@
                 android:contentDescription="定位当前节点"
                 android:src="@drawable/ic_locate"
                 app:tint="?attr/colorOnSurface" />
+
+            <FrameLayout
+                android:layout_width="44dp"
+                android:layout_height="44dp">
+
+                <ImageButton
+                    android:id="@+id/btnTestAll"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="一键测速全部节点"
+                    android:src="@drawable/ic_bolt"
+                    app:tint="?attr/colorOnSurface" />
+
+                <ProgressBar
+                    android:id="@+id/testProgress"
+                    style="?android:attr/progressBarStyleSmall"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:indeterminateTint="?attr/colorPrimary"
+                    android:visibility="gone" />
+            </FrameLayout>
         </LinearLayout>
 
         <ImageButton

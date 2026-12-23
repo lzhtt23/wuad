@@ -344,6 +344,8 @@ class MainActivity : AppCompatActivity() {
         if (!page.isAdded) fm.add(R.id.pager, page, id.toString())
         fm.show(page)
         fm.commitNow()
+        // 页面用 hide/show 切换，不会重新走 onResume；切回代理页时主动拉一次最新分组（订阅更新/选择变更后立即生效）。
+        if (id == TAB_PROXY) (page as? ProxyPanelFragment)?.onNetworkChanged()
         if (currentTab != id) {
             page.view?.let { v ->
                 v.animate().cancel()

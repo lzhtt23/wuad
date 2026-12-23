@@ -279,6 +279,22 @@ class PriorityLogicTest {
         assertTrue(noGeo.contains("\"+.cn\":"))
         assertFalse(noGeo.contains("geosite:cn"))
         assertFalse(noGeo.contains("1053"))
+        // 无订阅：PROXY 只有 DIRECT，默认 nameserver 不能再走 #PROXY，直接回退国内直连 DNS
+        val noSubs = ClashConfig.nameserverYaml(true, hasSubs = false)
+        assertTrue(noSubs.contains("nameserver:"))
+        assertTrue(noSubs.contains("\"223.5.5.5\""))
+        assertTrue(noSubs.contains("\"119.29.29.29\""))
+        assertTrue(noSubs.contains("nameserver-policy:"))
+        assertTrue(noSubs.contains("\"geosite:cn,private\":"))
+        assertFalse(noSubs.contains("#PROXY"))
+        assertFalse(noSubs.contains("dns-query"))
+        assertFalse(noSubs.contains("8.8.8.8"))
+        assertFalse(noSubs.contains("1053"))
+        val noSubsNoGeo = ClashConfig.nameserverYaml(false, hasSubs = false)
+        assertTrue(noSubsNoGeo.contains("\"+.cn\":"))
+        assertFalse(noSubsNoGeo.contains("#PROXY"))
+        // hasSubs=true（默认）保持原行为
+        assertTrue(ClashConfig.nameserverYaml(true, hasSubs = true).contains("\"https://8.8.8.8/dns-query#PROXY\""))
         assertTrue(ClashConfig.dnsHijackLines().contains("tcp://any:53"))
         assertTrue(ClashConfig.dnsHijackLines().contains("8.8.8.8:53"))
         assertTrue(ClashConfig.dnsHijackLines().contains("tcp://[2001:4860:4860::8888]:53"))
@@ -997,5 +1013,65 @@ class PriorityLogicTest {
         assertEquals(listOf("PROXY"), MihomoApi.delayGroupOrder("PROXY"))
         assertEquals(listOf("AUTO", "PROXY"), MihomoApi.delayGroupOrder("AUTO"))
         assertEquals(listOf("Custom", "PROXY"), MihomoApi.delayGroupOrder("Custom"))
+    }
+
+    @Test
+    fun proxy_node_selection_self_heal_logic() {
+        val real = listOf("香港 02", "日本 01", "[PC Test] PC-Proxy")
+        // 空白 / DIRECT / REJECT / 分组壳 / 失效名 → 自动选第一个真实节点
+        assertEquals("香港 02", MihomoApi.chooseNode("", real))
+        assertEquals("香港 02", MihomoApi.chooseNode("   ", real))
+        assertEquals("香港 02", MihomoApi.chooseNode("DIRECT", real))
+        assertEquals("香港 02", MihomoApi.chooseNode("REJECT", real))
+        assertEquals("香港 02", MihomoApi.chooseNode("GLOBAL", real))
+        assertEquals("香港 02", MihomoApi.chooseNode("DNS", real))
+        assertEquals("香港 02", MihomoApi.chooseNode("已删除的节点", real))
+        // 已选有效真实节点 → 保留（含去空格）
+        assertEquals("[PC Test] PC-Proxy", MihomoApi.chooseNode("[PC Test] PC-Proxy", real))
+        assertEquals("日本 01", MihomoApi.chooseNode(" 日本 01 ", real))
+        // AUTO / PROXY 是有效分组选择 → 不被首个真实节点覆盖
+        assertEquals("AUTO", MihomoApi.chooseNode("AUTO", real))
+        assertEquals("PROXY", MihomoApi.chooseNode("PROXY", real))
+        // 没有任何真实节点 → 保持现状
+        assertNull(MihomoApi.chooseNode("DIRECT", emptyList()))
+        assertNull(MihomoApi.chooseNode("AUTO", emptyList()))
+        assertNull(MihomoApi.chooseNode("", listOf("DIRECT", "AUTO", "REJECT")))
+        // 候选里混入分组壳也会先过滤
+        assertEquals("香港 02", MihomoApi.chooseNode("DIRECT", listOf("DIRECT", "AUTO", "REJECT", "香港 02")))
+
+        // /proxies 回退候选：从 PROXY / AUTO.all 过滤真实节点
+        val root = org.json.JSONObject(
+            """
+            {"proxies":{
+              "PROXY":{"type":"Selector","now":"DIRECT","all":["AUTO","DIRECT","香港 02","jc-group"]},
+              "AUTO":{"type":"URLTest","all":["日本 01","香港 02","REJECT"]},
+              "香港 02":{"type":"Vless","history":[]},
+              "日本 01":{"type":"Trojan","history":[]},
+              "jc-group":{"type":"Selector","all":[]}
+            }}
+            """.trimIndent()
+        )
+        assertEquals(listOf("香港 02", "日本 01"), MihomoApi.realNodesFromProxies(root))
+        assertEquals(emptyList<String>(), MihomoApi.realNodesFromProxies(org.json.JSONObject("{}")))
+    }
+
+    @Test
+    fun global_group_syncs_to_proxy_member() {
+        // 真机配置：GLOBAL 成员为 DIRECT/REJECT/AUTO/PROXY，不含真实节点名 → 回退指向 PROXY
+        val members = listOf("DIRECT", "REJECT", "AUTO", "PROXY")
+        // 顺序为先 PROXY，PROXY 选择失败才兜底 AUTO
+        assertEquals(listOf("PROXY", "AUTO"), MihomoApi.globalSyncOrder("[PC Test] PC-Proxy", members))
+        assertEquals(listOf("PROXY", "AUTO"), MihomoApi.globalSyncOrder("香港 02", members))
+        // 兼容平铺节点配置：name 是 GLOBAL 成员时先试 name，失败仍回退 PROXY
+        assertEquals(listOf("香港 02", "PROXY"), MihomoApi.globalSyncOrder("香港 02", listOf("DIRECT", "香港 02", "PROXY")))
+        assertEquals(listOf("PROXY", "AUTO"), MihomoApi.globalSyncOrder("x", listOf("AUTO", "PROXY")))
+        assertEquals(listOf("AUTO"), MihomoApi.globalSyncOrder("", listOf("DIRECT", "AUTO")))
+        assertEquals(emptyList<String>(), MihomoApi.globalSyncOrder("香港 02", listOf("DIRECT", "REJECT")))
+
+        // 全局模式：GLOBAL 未指向 PROXY 且成员含 PROXY 时要求同步到 PROXY
+        assertEquals("PROXY", MihomoApi.globalModeTarget("DIRECT", members))
+        assertEquals("PROXY", MihomoApi.globalModeTarget("AUTO", members))
+        assertNull(MihomoApi.globalModeTarget("PROXY", members))
+        assertNull(MihomoApi.globalModeTarget("DIRECT", listOf("DIRECT", "REJECT")))
     }
 }

@@ -85,6 +85,9 @@ App 进程
   - `selectInGroup(groupKey, name): Boolean`：写 `Prefs.node`；存活且为 PROXY / AUTO / GLOBAL 时先把 PROXY 选到该节点，若 `/proxies` 存在 GLOBAL 再同步选 GLOBAL；其他分组选自身再同步 GLOBAL。任何异常吞掉返回 false，不抛异常；内核未存活时只持久化 `Prefs.node` 并返回 true（下次 `MihomoEngine` 启动按 `Prefs.node` 恢复）。原有 `select()` / `groupOf()` / `visibleNodes()` / `delayGroup()` 行为不变。
   - `groupDelay(groupKey): Map<String, Int>`：候选分组顺序 `delayGroupOrder()`（GLOBAL→PROXY、PROXY→PROXY、AUTO→AUTO 失败回退 PROXY、其他→自身失败回退 PROXY），全部失败时返回当前分组节点的 `-1` 映射；沿用现有 `delayGroup()`。
   - 纯逻辑 `parseProxyGroups(root, prefNode)`、`synthGroups(catalog, now)`、`delayGroupOrder(groupKey)` 供 JVM 单测。
+  - 节点自愈（0.6.0 真机修复）：`availableRealNodes()` 优先 `providerNodes()`，为空回退 `/proxies` 的 `PROXY/AUTO.all` 过滤壳后的真实节点；`chooseNode(pref, candidates)` 在无真实候选时返回 null（保持 PROXY 默认 DIRECT），保留有效真实节点和 `AUTO`/`PROXY` 分组选择，空白 / `DIRECT` / `REJECT` / 其他壳 / 失效名自动选第一个真实节点；`healSelection()` 将结果交由 `select()` 写回 `Prefs.node` 并同步 GLOBAL。`MihomoEngine.start` 在 `setMode` 之后、`tunStartError` 检查之前与 `MihomoApi.updateSub` 拉取刷新后都会调用它。
+  - GLOBAL 同步（真机修复）：mihomo 的 `GLOBAL.all` 通常为 `DIRECT/REJECT/AUTO/PROXY`（不含真实节点名）。`globalSyncOrder(name, globalAll)` 决定同步顺序：仅当 `name` 是 GLOBAL 成员时先试 `name`，之后回退 `PROXY`，再兜底 `AUTO`；`select(name)` 与 `selectInGroup` 选完 PROXY 后都走 `syncGlobal(name)` 依次 `PUT /proxies/GLOBAL` 成功即停，因此 GLOBAL 指向 `PROXY` 并跟随 PROXY 当前节点（旧实现直接选节点名失败导致 GLOBAL 停在 DIRECT）。`setMode("global")` 在切全局后按 `globalModeTarget(now, all)` 把 GLOBAL 指向 `PROXY`（已指向或成员不含 PROXY 时不处理；失败不影响模式切换）；`setMode("rule")` 不改 GLOBAL。纯逻辑由 `global_group_syncs_to_proxy_member` 单测覆盖。
+- `core/ClashConfig.kt`：`nameserverYaml(geoSite, hasSubs = true)`；`build()` 传入 `SubStore.all().isNotEmpty()`。`hasSubs=false`（无订阅，PROXY 只有 DIRECT）时默认 `nameserver` 回退直连 `223.5.5.5` / `119.29.29.29`，不再出现 `https://…#PROXY`，避免无节点时海外 DoH 直连被墙超时；`nameserver-policy` 保留，`hasSubs=true` 行为不变。
 - `core/SubStore.kt`：
   - `SubItem(id, name, url, updatedAt=0, expireAt=0, usedBytes=0, totalBytes=0)`；`SubItemJson.toJson/fromJson/listToJson/listFromJson` 负责持久化，旧 JSON 缺字段补 0，往返兼容。
   - `SubStore.setPrimary(id): Boolean` 把订阅移到首位并 persist（`Prefs.subUrl` 指向首位，不删除其他订阅）；`save()` / `persistMeta(item)` 供 SubFetch 回写元数据。
@@ -147,6 +150,12 @@ App 进程
 没有 WorkManager、没有 Alarm、没有 Firebase / 友盟。
 
 ## 构建与二进制
+
+### 测试工具：本地抓取代理（不打包进 APK）
+
+- `scripts/local-capture-proxy.py`（Python 3 标准库）+ `scripts/local-capture-proxy.ps1`（Windows 启动包装）：同时起订阅 HTTP 服务（默认 8765，任意路径返回单节点 `Local PC Capture` 的 Clash YAML，响应头带 `subscription-userinfo`）与本地捕获代理（默认 8888，支持 `CONNECT` 双向 relay 与普通 HTTP GET/POST 等绝对 URI 转发），请求日志写 `scripts/local-capture-proxy.log`。
+- `--mode adb` 走 `adb reverse tcp:8765 tcp:8765` / `tcp:8888`，节点 `server=127.0.0.1`，订阅链接 `http://127.0.0.1:8765/sub.yaml`；`--mode lan` 监听 `0.0.0.0`，节点 `server=电脑局域网 IP`，链接 `http://<lan_ip>:8765/sub.yaml`；`auto` 有已授权 adb 设备用 adb，否则 lan。
+- 用于真机/模拟器验证订阅拉取、节点切换、一键测速与流量是否经过代理；Windows 下服务端口不使用 `SO_REUSEADDR` 以便尽快暴露端口占用，局域网模式需放行防火墙入站。仅验证用途，不参与运行时。
 
 - `applicationId`：`app.wuad`
 - 版本：`0.6.0` / `versionCode 89`，应用显示名 kdclash

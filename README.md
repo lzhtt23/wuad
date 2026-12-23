@@ -57,6 +57,7 @@ Android 只能挂一个 VPN。作者原先同时用 AdGuard DNS、FLClash、GKD�
 
 0.6.0 已实现：
 - 代理页对齐 FlClash：`MihomoApi.proxyGroups()` 提供 GLOBAL / 节点选择 / 自动选择三组（真实节点、当前选中、history 延迟；内核未运行时用本地订阅目录合成）；`selectInGroup()` 跨组选择并持久化；`groupDelay()` 分组测速（AUTO 失败回退 PROXY）
+- 节点自愈与无订阅 DNS 回退：启动和运行中刷新订阅后，若 `Prefs.node` 为空白/`DIRECT`/`REJECT`/分组壳/失效节点，自动选中第一个真实节点（保留有效节点与 `AUTO` 分组选择）；没有任何订阅/真实节点时 mihomo 默认 `nameserver` 改为直连 `223.5.5.5` / `119.29.29.29`，不再走会直连超时的 `#PROXY` DoH
 - 配置页对齐 FlClash：`SubItem` 新增 `updatedAt / expireAt / usedBytes / totalBytes`，拉取订阅时解析响应头 `subscription-userinfo`（已用/总量/到期）并持久化；`SubStore.setPrimary(id)` 把订阅设为主配置并置顶
 - 单一常驻通知 + 前台保活（VPN 全隧道 / DNS 去广告 / GKD 待命三种状态，通知栏暂停与恢复，开机恢复）
 - DNS-only 与 VPN 全隧道互斥接管：VPN 关掉 DNS 自动接手，VPN 开启时 DNS-only 暂停
@@ -196,6 +197,39 @@ python scripts/export_gkd_sources.py   # 三个 GKD 社区源 → assets/gkd/*.j
 ```
 
 Windows 构建环境：`JAVA_HOME=D:\ttsbuild\jdk17`、`ANDROID_HOME=D:\ttsbuild\android-sdk`、`GRADLE_USER_HOME=D:\ttsbuild\gradle-home-wuad`（该目录 `init.d` 为空；`D:\ttsbuild\gradle-home` 的 `mirrors.gradle` 与本项目 `FAIL_ON_PROJECT_REPOS` 冲突）。
+
+## 本地测试抓取代理（验证用）
+
+不想用真实机场时，可在电脑上运行一个本地捕获代理 + 测试订阅链接，验证 kdclash 的订阅拉取、节点切换、一键测速和「VPN 流量是否真的经过代理」。只需要 Python 3 标准库。
+
+**启动**
+
+```powershell
+.\scripts\local-capture-proxy.ps1                  # 自动：adb 有已连设备则用 adb reverse，否则局域网
+.\scripts\local-capture-proxy.ps1 -Mode adb        # USB：adb reverse tcp:8765 / tcp:8888
+.\scripts\local-capture-proxy.ps1 -Mode lan        # 同一 Wi-Fi；可加 -LanIp 192.168.x.x
+# 或直接：python scripts/local-capture-proxy.py --mode adb|lan --sub-port 8765 --proxy-port 8888
+```
+
+**订阅链接**
+
+- adb 模式（USB 调试已授权，脚本自动执行 `adb reverse tcp:8765 tcp:8765` 与 `tcp:8888`）：`http://127.0.0.1:8765/sub.yaml`
+- 局域网模式（手机与电脑同一 Wi-Fi，`--lan-ip` 或自动探测电脑局域网 IP）：`http://<电脑局域网IP>:8765/sub.yaml`
+- 订阅响应带 `subscription-userinfo`（已用/总量/到期），kdclash「配置」卡片会显示流量与到期信息；YAML 内只有一个 HTTP 代理节点 `Local PC Capture`（server 分别为 `127.0.0.1` 或电脑局域网 IP，端口 8888）。
+
+**使用步骤**
+
+1. 启动脚本并保持窗口运行；kdclash「配置 → +」粘贴上面的订阅链接（添加后会自动拉取节点并重载）。
+2. 打开「VPN 全隧道」。
+3. 在「代理」页选择节点 `[订阅名] Local PC Capture`（若默认选中 `AUTO`，点该节点或点分组里的节点即可）。
+4. 手机上的请求会记入捕获日志 `scripts/local-capture-proxy.log`（可用 `--log` 覆盖）：`HH:MM:SS PROXY CONNECT host:port`（HTTPS 隧道）或 `HH:MM:SS PROXY GET http://...`（普通 HTTP），错误为 `PROXY ERR ...`。也可直接点击「一键测速」观察延迟。
+5. 验证完在 kdclash 里删除测试订阅即可。
+
+**说明与注意**
+
+- adb 模式要求电脑能找到 `adb`（`--adb`、环境变量 `ADB`、PATH 或常见 SDK 路径）；显式 `-Mode adb` 找不到设备/失败会报错退出，自动模式则回退局域网。
+- 局域网模式会绑定 `0.0.0.0`，Windows 防火墙可能弹窗，需要允许 Python 的专用网络入站（TCP 8765、8888）；手机和电脑必须在同一 Wi-Fi，AP 隔离会连不上。
+- 这是本机抓包/验证用的测试代理（可看到经过它的明文请求行与 CONNECT 目标），只用于你拥有或信任的网络环境。`scripts/local-capture-proxy.log` 为运行日志，不要提交进仓库。
 
 
 ---

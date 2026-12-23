@@ -241,7 +241,8 @@ object ClashConfig {
         val proxyBlock = ClashBits.proxyYaml(SubStore.all().map { Triple(it.id, it.name, it.url) })
         val ruleProviders = if (providers.isNotEmpty()) "rule-providers:\n$providers" else ""
         val geoSite = hasGeoSite(work)
-        val nsBlock = nameserverYaml(geoSite)
+        val hasSubs = try { SubStore.all().isNotEmpty() } catch (_: Exception) { false }
+        val nsBlock = nameserverYaml(geoSite, hasSubs)
         val ifaceLine = if (iface.isBlank()) "" else "interface-name: ${ClashBits.q(iface)}\n"
 
         return """
@@ -343,13 +344,15 @@ ${rules.joinToString("\n")}
      * - 广告域由 wuad-dns-ads rule-provider REJECT 在分流前拦截，fake-ip-filter 中的域名（geosite:cn、
      *   category-ads-all）则会走这里解析，被 Blocklist 拒绝的返回 0.0.0.0。
      */
-    fun nameserverYaml(geoSite: Boolean): String {
+    fun nameserverYaml(geoSite: Boolean, hasSubs: Boolean = true): String {
         val domestic = listOf("223.5.5.5", "119.29.29.29")
         val overseas = listOf("https://8.8.8.8/dns-query#PROXY", "https://1.1.1.1/dns-query#PROXY")
+        // 无订阅（PROXY 只有 DIRECT）时海外 DoH #PROXY 会直连被墙而超时；此时默认 nameserver 直接走国内 DNS。
+        val servers = if (hasSubs) overseas else domestic
         val policy = if (geoSite) "geosite:cn,private" else "+.cn"
         return buildString {
             appendLine("  nameserver:")
-            overseas.forEach { appendLine("    - ${ClashBits.q(it)}") }
+            servers.forEach { appendLine("    - ${ClashBits.q(it)}") }
             appendLine("  nameserver-policy:")
             appendLine("    ${ClashBits.q(policy)}:")
             domestic.forEach { appendLine("      - ${ClashBits.q(it)}") }
