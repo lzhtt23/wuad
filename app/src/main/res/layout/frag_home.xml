@@ -11,33 +11,40 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="24dp">
+        android:paddingTop="14dp"
+        android:paddingBottom="28dp">
 
         <TextView
             android:id="@+id/homeTitle"
             style="@style/Wuad.PageTitle"
-            android:text="kdclash" />
+            android:text="仪表盘" />
 
         <TextView
             style="@style/Wuad.PageKicker"
             android:layout_marginTop="2dp"
             android:paddingStart="2dp"
-            android:text="DNS 拦截 · 全隧道代理 · 开屏跳过" />
+            android:text="kdclash · DNS 拦截 / 全隧道代理 / 开屏跳过" />
 
-        <!-- 状态主卡：状态胶囊 + 大圆形电源按钮 -->
+        <!-- 状态主卡：状态胶囊 + 大圆形电源按钮（FlClash dashboard） -->
         <LinearLayout
             android:id="@+id/heroCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:background="@drawable/bg_hero"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="20dp">
+            android:paddingStart="20dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="20dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -85,31 +92,12 @@
                     android:minLines="2" />
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
+            <!-- FlClash BloomStartToggle：100dp 按钮，开启时九瓣曲奇外扩到 1.1 倍（110dp），父容器不裁剪 -->
+            <app.wuad.ui.BloomStartToggleView
                 android:id="@+id/swPower"
-                android:layout_width="92dp"
-                android:layout_height="92dp"
-                android:checkable="true"
-                android:contentDescription="开启或关闭网络防护"
-                android:insetLeft="0dp"
-                android:insetTop="0dp"
-                android:insetRight="0dp"
-                android:insetBottom="0dp"
-                android:paddingLeft="0dp"
-                android:paddingTop="0dp"
-                android:paddingRight="0dp"
-                android:paddingBottom="0dp"
-                android:text=""
-                app:backgroundTint="@color/power_bg"
-                app:cornerRadius="46dp"
-                app:icon="@drawable/ic_power"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:iconSize="34dp"
-                app:iconTint="@color/power_icon"
-                app:rippleColor="@color/accent_soft"
-                app:strokeColor="@color/power_stroke"
-                app:strokeWidth="2dp" />
+                android:layout_width="100dp"
+                android:layout_height="100dp"
+                android:contentDescription="开启网络防护" />
         </LinearLayout>
 
         <!-- DNS / VPN 接管开关 -->
@@ -386,9 +374,9 @@
             android:orientation="vertical">
 
             <Button
-                android:id="@+id/btnNetwork"
+                android:id="@+id/btnDns"
                 style="@style/Wuad.NavRow"
-                android:text="网络面板（DNS / 代理 / 配置 / 工具）" />
+                android:text="DNS 去广告设置" />
 
             <View
                 android:layout_width="match_parent"
@@ -398,9 +386,21 @@
                 android:background="?attr/colorOutline" />
 
             <Button
-                android:id="@+id/btnNodes"
+                android:id="@+id/btnGkd"
                 style="@style/Wuad.NavRow"
-                android:text="节点与订阅" />
+                android:text="GKD 跳过" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="18dp"
+                android:layout_marginEnd="18dp"
+                android:background="?attr/colorOutline" />
+
+            <Button
+                android:id="@+id/btnProxy"
+                style="@style/Wuad.NavRow"
+                android:text="代理节点与延迟" />
 
             <View
                 android:layout_width="match_parent"
@@ -422,9 +422,9 @@
                 android:background="?attr/colorOutline" />
 
             <Button
-                android:id="@+id/btnGuide"
+                android:id="@+id/btnSettings"
                 style="@style/Wuad.NavRow"
-                android:text="一加保活" />
+                android:text="设置" />
         </LinearLayout>
 
         <TextView

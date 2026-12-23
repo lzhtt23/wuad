@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
@@ -11,40 +12,24 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="10dp"
-        android:paddingBottom="20dp">
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="28dp">
+
+        <TextView
+            style="@style/Wuad.PageTitle"
+            android:text="工具" />
+
+        <TextView
+            style="@style/Wuad.PageKicker"
+            android:layout_marginTop="2dp"
+            android:paddingStart="2dp"
+            android:text="kdclash · 功能、设置与关于" />
 
         <TextView
             style="@style/Wuad.Section"
-            android:layout_marginTop="0dp"
-            android:text="诊断" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:id="@+id/probeResult"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:lineSpacingExtra="3dp"
-                android:text="点下面按钮检查 mihomo 内核 DNS、fake-ip 与私人 DNS 状态。"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/btnProbeDns"
-                style="@style/Wuad.RowBtn"
-                android:layout_marginTop="6dp"
-                android:text="DNS 连通性诊断" />
-        </LinearLayout>
-
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="资源与分流" />
+            android:text="核心" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -52,43 +37,86 @@
             android:background="@drawable/bg_card"
             android:orientation="vertical">
 
-            <Button
-                android:id="@+id/btnLogs"
-                style="@style/Wuad.NavRow"
-                android:text="运行日志" />
-            <View android:layout_width="match_parent" android:layout_height="1dp"
-                android:layout_marginStart="18dp" android:layout_marginEnd="18dp"
-                android:background="?attr/colorOutline" />
-            <Button
-                android:id="@+id/btnRules"
-                style="@style/Wuad.NavRow"
-                android:text="规则总览" />
-            <View android:layout_width="match_parent" android:layout_height="1dp"
-                android:layout_marginStart="18dp" android:layout_marginEnd="18dp"
-                android:background="?attr/colorOutline" />
-            <Button
-                android:id="@+id/btnGeo"
-                style="@style/Wuad.NavRow"
-                android:text="Geo 资源" />
-            <View android:layout_width="match_parent" android:layout_height="1dp"
-                android:layout_marginStart="18dp" android:layout_marginEnd="18dp"
-                android:background="?attr/colorOutline" />
-            <Button
-                android:id="@+id/btnApps"
-                style="@style/Wuad.NavRow"
-                android:text="按 App 分流" />
-            <View android:layout_width="match_parent" android:layout_height="1dp"
-                android:layout_marginStart="18dp" android:layout_marginEnd="18dp"
-                android:background="?attr/colorOutline" />
-            <Button
-                android:id="@+id/btnIgnoreApps"
-                style="@style/Wuad.NavRow"
-                android:text="不启用分流的应用" />
+            <LinearLayout
+                android:id="@+id/rowDns"
+                style="@style/Wuad.ToolRow">
+                <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_stat_dns" android:contentDescription="DNS" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="DNS 去广告" />
+                    <TextView android:id="@+id/dnsSub" style="@style/Wuad.ToolSub" android:text="…" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
+            </LinearLayout>
+
+            <View style="@style/Wuad.ToolDivider" />
+
+            <LinearLayout
+                android:id="@+id/rowRules"
+                style="@style/Wuad.ToolRow">
+                <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_nav_config" android:contentDescription="规则" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="规则与分流" />
+                    <TextView style="@style/Wuad.ToolSub" android:text="DNS / GKD / 分流规则总览" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
+            </LinearLayout>
+
+            <View style="@style/Wuad.ToolDivider" />
+
+            <LinearLayout
+                android:id="@+id/rowApps"
+                style="@style/Wuad.ToolRow">
+                <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_nav_dashboard" android:contentDescription="分应用" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="隧道分应用" />
+                    <TextView style="@style/Wuad.ToolSub" android:text="按应用选择跟随规则 / 代理 / 直连 / 排除" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
+            </LinearLayout>
+
+            <View style="@style/Wuad.ToolDivider" />
+
+            <LinearLayout
+                android:id="@+id/rowIgnoreApps"
+                style="@style/Wuad.ToolRow">
+                <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_bolt" android:contentDescription="不启用分流" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="不启用分流的应用" />
+                    <TextView style="@style/Wuad.ToolSub" android:text="这些应用一律直连，不走代理规则" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
+            </LinearLayout>
+
+            <View style="@style/Wuad.ToolDivider" />
+
+            <LinearLayout
+                android:id="@+id/rowGeo"
+                style="@style/Wuad.ToolRow">
+                <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_nav_proxy" android:contentDescription="Geo" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="Geo 资源" />
+                    <TextView style="@style/Wuad.ToolSub" android:text="geoip / geosite / ASN 数据库地址与更新" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
+            </LinearLayout>
+
+            <View style="@style/Wuad.ToolDivider" />
+
+            <LinearLayout
+                android:id="@+id/rowGkd"
+                style="@style/Wuad.ToolRow">
+                <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_stat_click" android:contentDescription="GKD" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="GKD 跳过" />
+                    <TextView android:id="@+id/gkdSub" style="@style/Wuad.ToolSub" android:text="…" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
+            </LinearLayout>
         </LinearLayout>
 
         <TextView
             style="@style/Wuad.Section"
-            android:text="保活与高级" />
+            android:text="设置" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -96,17 +124,77 @@
             android:background="@drawable/bg_card"
             android:orientation="vertical">
 
-            <Button
-                android:id="@+id/btnGuide"
-                style="@style/Wuad.NavRow"
-                android:text="一加保活指南" />
-            <View android:layout_width="match_parent" android:layout_height="1dp"
-                android:layout_marginStart="18dp" android:layout_marginEnd="18dp"
-                android:background="?attr/colorOutline" />
-            <Button
-                android:id="@+id/btnSettings"
-                style="@style/Wuad.NavRow"
-                android:text="高级设置（DNS 上游 / 订阅 / 规则）" />
+            <LinearLayout
+                android:id="@+id/rowTheme"
+                style="@style/Wuad.ToolRow">
+                <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_locate" android:contentDescription="主题" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="主题与显示" />
+                    <TextView style="@style/Wuad.ToolSub" android:text="跟随系统深浅色，Android 12+ 动态取色" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
+            </LinearLayout>
+
+            <View style="@style/Wuad.ToolDivider" />
+
+            <LinearLayout
+                android:id="@+id/rowKeepAlive"
+                style="@style/Wuad.ToolRow">
+                <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_shield" android:contentDescription="保活" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="通知与保活" />
+                    <TextView style="@style/Wuad.ToolSub" android:text="常驻通知、后台保活与一加设置引导" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
+            </LinearLayout>
+
+            <View style="@style/Wuad.ToolDivider" />
+
+            <LinearLayout
+                android:id="@+id/rowAdvanced"
+                style="@style/Wuad.ToolRow">
+                <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_nav_settings" android:contentDescription="高级设置" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="高级设置" />
+                    <TextView style="@style/Wuad.ToolSub" android:text="DNS 上游、订阅与自定义规则" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            style="@style/Wuad.Section"
+            android:text="其他" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/rowLogs"
+                style="@style/Wuad.ToolRow">
+                <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_nav_config" android:contentDescription="日志" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="运行日志" />
+                    <TextView style="@style/Wuad.ToolSub" android:text="DNS 拦截、GKD 跳过、连接事件与诊断日志" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
+            </LinearLayout>
+
+            <View style="@style/Wuad.ToolDivider" />
+
+            <LinearLayout
+                android:id="@+id/rowAbout"
+                style="@style/Wuad.ToolRow">
+                <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_nav_settings" android:contentDescription="关于" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="关于 kdclash" />
+                    <TextView android:id="@+id/aboutSub" style="@style/Wuad.ToolSub" android:text="…" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

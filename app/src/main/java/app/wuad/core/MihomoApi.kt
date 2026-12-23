@@ -11,6 +11,15 @@ data class ProxyNode(
     var delay: Int = 0
 )
 
+/** 代理页分组：GLOBAL / PROXY（节点选择）/ AUTO（自动选择）。 */
+data class ProxyGroup(
+    val key: String,
+    val name: String,
+    val type: String,
+    val now: String,
+    val nodes: List<ProxyNode>
+)
+
 data class LiveConn(
     val id: String,
     val host: String,
@@ -145,6 +154,139 @@ object MihomoApi {
         if (!alive()) return
         selectIn("PROXY", name)
         try { selectIn("GLOBAL", name) } catch (_: Exception) {}
+    }
+
+    private val GROUP_ORDER = listOf(
+        Triple("GLOBAL", "GLOBAL", "Selector"),
+        Triple("PROXY", "节点选择", "Selector"),
+        Triple("AUTO", "自动选择", "URLTest")
+    )
+
+    /**
+     * 代理页分组数据：
+     * - mihomo 存活时读 /proxies，按 GLOBAL → PROXY（节点选择）→ AUTO（自动选择）顺序返回存在的分组；
+     * - nodes 只保留真实节点（过滤 DIRECT/AUTO/分组壳），delay 取 history 中最后一条正延迟；
+     * - now 取分组实际选中的节点，缺失回退 Prefs.node；
+     * - 内核未存活时用 SubFetch.catalog() 合成 GLOBAL / 节点选择 / 自动选择。
+     */
+    fun proxyGroups(): List<ProxyGroup> {
+        val prefNode = try { Prefs.node } catch (_: Exception) { "" }
+        if (alive()) {
+            try {
+                val live = parseProxyGroups(JSONObject(get("/proxies")), prefNode)
+                if (live.isNotEmpty() && live.any { it.nodes.isNotEmpty() }) return live
+            } catch (_: Exception) {
+            }
+        }
+        val now = SubFetch.selectedNow()
+        val catalog = try { SubFetch.catalog(now) } catch (_: Exception) { emptyList() }
+        return synthGroups(catalog, now)
+    }
+
+    /** 纯逻辑：解析 /proxies JSON 为代理页分组。 */
+    fun parseProxyGroups(root: JSONObject, prefNode: String = ""): List<ProxyGroup> {
+        val all = root.optJSONObject("proxies") ?: return emptyList()
+        val out = ArrayList<ProxyGroup>()
+        for ((key, title, fallbackType) in GROUP_ORDER) {
+            val g = all.optJSONObject(key) ?: continue
+            val now = g.optString("now").ifBlank { prefNode }
+            val names = g.optJSONArray("all") ?: continue
+            val nodes = ArrayList<ProxyNode>()
+            val seen = HashSet<String>()
+            for (i in 0 until names.length()) {
+                val n = names.optString(i)
+                if (n.isBlank() || n == key || n == title) continue
+                val meta = all.optJSONObject(n)
+                val type = meta?.optString("type").orEmpty().ifBlank { "Unknown" }
+                if (isShell(n, type)) continue
+                if (!seen.add(n)) continue
+                nodes.add(ProxyNode(n, type, n == now, historyDelay(meta)))
+            }
+            out.add(
+                ProxyGroup(
+                    key = key,
+                    name = title,
+                    type = g.optString("type").ifBlank { fallbackType },
+                    now = now,
+                    nodes = nodes
+                )
+            )
+        }
+        return out
+    }
+
+    /** 纯逻辑：内核未存活时用本地目录合成代理组（GLOBAL / 节点选择 / 自动选择）。 */
+    fun synthGroups(catalog: List<ProxyNode>, now: String): List<ProxyGroup> {
+        val real = catalog.filter { it.name.isNotBlank() && !isShell(it.name, it.type) }
+            .distinctBy { it.name }
+            .map { it.copy(now = it.name == now, delay = 0) }
+        return listOf(
+            ProxyGroup("GLOBAL", "GLOBAL", "Selector", now, real),
+            ProxyGroup("PROXY", "节点选择", "Selector", now, real),
+            ProxyGroup("AUTO", "自动选择", "URLTest", now, real)
+        )
+    }
+
+    /** /proxies 里节点 meta.history 的最后一条正 delay；没有则 0。 */
+    private fun historyDelay(meta: JSONObject?): Int {
+        val arr = meta?.optJSONArray("history") ?: return 0
+        for (i in arr.length() - 1 downTo 0) {
+            val d = arr.optJSONObject(i)?.optInt("delay", 0) ?: 0
+            if (d > 0) return d
+        }
+        return 0
+    }
+
+    /**
+     * 在指定分组选节点：写入 Prefs.node；PROXY 必选，GLOBAL 存在时同步选；
+     * AUTO（url-test）或 GLOBAL 上点击节点等价于在 PROXY 选中该节点。失败返回 false，不抛异常。
+     */
+    fun selectInGroup(groupKey: String, name: String): Boolean {
+        if (name.isBlank()) return false
+        remember(name)
+        if (!alive()) return true // 内核未跑：仅持久化选择，下次启动由 Prefs.node 应用
+        return try {
+            val primary = when (groupKey) {
+                "PROXY", "AUTO", "GLOBAL", "" -> trySelect("PROXY", name)
+                else -> trySelect(groupKey, name)
+            }
+            // GLOBAL 存在时同步选择（尽力而为，不影响主分组结果）
+            try {
+                val all = JSONObject(get("/proxies")).optJSONObject("proxies")
+                if (all?.has("GLOBAL") == true) trySelect("GLOBAL", name)
+            } catch (_: Exception) {
+            }
+            primary
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun trySelect(group: String, name: String): Boolean = try {
+        selectIn(group, name)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    /** 分组测速的候选分组顺序（纯逻辑）：GLOBAL → PROXY；AUTO → AUTO 失败回退 PROXY。 */
+    fun delayGroupOrder(groupKey: String): List<String> = when (groupKey) {
+        "PROXY", "GLOBAL" -> listOf("PROXY")
+        "AUTO" -> listOf("AUTO", "PROXY")
+        "" -> listOf("PROXY")
+        else -> listOf(groupKey, "PROXY")
+    }
+
+    /** 对分组测速：返回 节点名→延迟(ms，失败 -1)；内核/接口不可用时返回当前分组节点的 -1 映射。 */
+    fun groupDelay(groupKey: String): Map<String, Int> {
+        for (g in delayGroupOrder(groupKey)) {
+            try {
+                return delayGroup(g)
+            } catch (_: Exception) {
+            }
+        }
+        val grp = try { proxyGroups().firstOrNull { it.key == groupKey } } catch (_: Exception) { null }
+        return grp?.nodes?.associate { it.name to -1 } ?: emptyMap()
     }
 
     private fun selectIn(group: String, name: String) {

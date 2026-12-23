@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
@@ -11,103 +12,231 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="10dp"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
         android:paddingBottom="20dp">
 
+        <!-- 顶部状态主卡：状态胶囊 + 标题 + 说明 + 主开关 + 摘要 -->
         <LinearLayout
-            style="@style/Wuad.SwitchRow">
-            <LinearLayout style="@style/Wuad.SwitchBody">
-                <TextView style="@style/Wuad.SwitchTitle" android:text="DNS 去广告" />
-                <TextView style="@style/Wuad.SwitchSub" android:text="VPN 关闭时由本机 DNS 接管（0.0.0.0 拦截）；VPN 开启后暂停，由 mihomo 规则接管。" />
+            android:id="@+id/dnsHero"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_hero"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="10dp">
+
+                    <TextView
+                        android:id="@+id/dnsPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill"
+                        android:drawableStart="@drawable/bg_dot"
+                        android:drawablePadding="6dp"
+                        android:gravity="center_vertical"
+                        android:paddingStart="10dp"
+                        android:paddingTop="5dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="5dp"
+                        android:text="未开启"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/dnsHeadline"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:fontFamily="sans-serif"
+                        android:letterSpacing="-0.02"
+                        android:text="DNS 去广告"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/dnsDesc"
+                        style="@style/Wuad.SwitchSub"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="2dp" />
+                </LinearLayout>
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/swDns"
+                    style="@style/Wuad.Switch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
             </LinearLayout>
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/swDns"
-                style="@style/Wuad.Switch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="14dp"
+                android:background="?attr/colorOutline" />
+
+            <TextView
+                android:id="@+id/dnsNow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:lineSpacingExtra="2dp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/dnsSubSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp" />
         </LinearLayout>
 
+        <!-- 上游 DNS -->
         <TextView
             style="@style/Wuad.Section"
             android:text="上游 DNS" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
+
+            <LinearLayout
+                android:id="@+id/dnsList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:background="?attr/colorOutline" />
+
+            <Button
+                android:id="@+id/btnDnsAdd"
+                style="@style/Wuad.NavRow"
+                android:text="＋ 添加上游" />
+
+            <Button
+                android:id="@+id/btnDnsRestore"
+                style="@style/Wuad.NavRow"
+                android:text="恢复预置上游" />
+        </LinearLayout>
+
+        <!-- 过滤订阅 -->
         <TextView
-            android:id="@+id/dnsNow"
+            style="@style/Wuad.Section"
+            android:text="过滤订阅" />
+
+        <TextView
+            android:id="@+id/subHint"
             style="@style/Wuad.Caption"
             android:layout_marginTop="0dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:paddingBottom="8dp" />
 
         <LinearLayout
-            android:id="@+id/dnsList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
+
+            <LinearLayout
+                android:id="@+id/subList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:background="?attr/colorOutline" />
+
+            <Button
+                android:id="@+id/btnSubAdd"
+                style="@style/Wuad.NavRow"
+                android:text="＋ 添加订阅" />
+
+            <Button
+                android:id="@+id/btnSubRestore"
+                style="@style/Wuad.NavRow"
+                android:text="恢复预置订阅" />
+        </LinearLayout>
+
+        <!-- 自定义规则 -->
+        <TextView
+            style="@style/Wuad.Section"
+            android:text="自定义规则" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
             android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="12dp">
-            <EditText
-                android:id="@+id/dnsNewName"
-                style="@style/Wuad.Field"
-                android:layout_marginTop="0dp"
-                android:hint="名称" />
-            <EditText
-                android:id="@+id/dnsNewUrl"
-                style="@style/Wuad.Field"
-                android:hint="223.5.5.5 / https://…/dns-query / tls://"
-                android:inputType="textUri" />
+            android:orientation="vertical">
+
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-                <Button
-                    android:id="@+id/btnDnsAdd"
-                    style="@style/Wuad.RowBtn"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:text="添加" />
-                <Button
-                    android:id="@+id/btnDnsRestore"
-                    style="@style/Wuad.RowBtn"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:text="恢复预置" />
+                android:id="@+id/rowCustomBlock"
+                style="@style/Wuad.ToolRow">
+                <ImageView
+                    style="@style/Wuad.ToolIcon"
+                    android:src="@drawable/ic_shield"
+                    android:contentDescription="拦截域名" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="拦截域名" />
+                    <TextView
+                        android:id="@+id/customBlockSub"
+                        style="@style/Wuad.ToolSub"
+                        android:text="未设置" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
+            </LinearLayout>
+
+            <View style="@style/Wuad.ToolDivider" />
+
+            <LinearLayout
+                android:id="@+id/rowCustomAllow"
+                style="@style/Wuad.ToolRow">
+                <ImageView
+                    style="@style/Wuad.ToolIcon"
+                    android:src="@drawable/ic_check"
+                    android:contentDescription="放行域名" />
+                <LinearLayout style="@style/Wuad.ToolText">
+                    <TextView style="@style/Wuad.ToolTitle" android:text="放行域名" />
+                    <TextView
+                        android:id="@+id/customAllowSub"
+                        style="@style/Wuad.ToolSub"
+                        android:text="未设置" />
+                </LinearLayout>
+                <ImageView style="@style/Wuad.ToolArrow" />
             </LinearLayout>
         </LinearLayout>
 
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="自定义域名" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="12dp">
-            <EditText
-                android:id="@+id/customBlock"
-                style="@style/Wuad.Field"
-                android:layout_marginTop="0dp"
-                android:hint="拦截域名，一行一个"
-                android:inputType="textMultiLine"
-                android:minLines="2" />
-            <EditText
-                android:id="@+id/customAllow"
-                style="@style/Wuad.Field"
-                android:hint="放行域名，优先于订阅名单"
-                android:inputType="textMultiLine"
-                android:minLines="2" />
-            <Button
-                android:id="@+id/btnSaveCustom"
-                style="@style/Wuad.RowBtn"
-                android:text="保存" />
-        </LinearLayout>
-
+        <!-- 分应用 -->
         <TextView
             style="@style/Wuad.Section"
             android:text="分应用" />
@@ -126,62 +255,10 @@
             android:id="@+id/ignoreHint"
             style="@style/Wuad.Caption" />
 
+        <!-- DNS 规则（RulesPage 复用 include_rules） -->
         <TextView
             style="@style/Wuad.Section"
-            android:text="过滤订阅" />
-
-        <TextView
-            android:id="@+id/subHint"
-            style="@style/Wuad.Caption"
-            android:layout_marginTop="0dp"
-            android:paddingBottom="8dp"
-            android:text="多份合并过滤。AdRules 默认关，打开后点下面更新。" />
-
-        <LinearLayout
-            android:id="@+id/subList"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="12dp">
-            <EditText
-                android:id="@+id/subNewName"
-                style="@style/Wuad.Field"
-                android:layout_marginTop="0dp"
-                android:hint="名称，比如 AdRules" />
-            <EditText
-                android:id="@+id/subNewUrl"
-                style="@style/Wuad.Field"
-                android:hint="https://… 域名列表 / hosts / ||domain^"
-                android:inputType="textUri" />
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-                <Button
-                    android:id="@+id/btnSubAdd"
-                    style="@style/Wuad.RowBtn"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:text="添加订阅" />
-                <Button
-                    android:id="@+id/btnSubRestore"
-                    style="@style/Wuad.RowBtn"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:text="恢复预置" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="DNS 规则" />
+            android:text="DNS 规则与更新" />
 
         <include
             android:id="@+id/rules"

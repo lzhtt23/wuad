@@ -2,7 +2,7 @@
 
 Android 侧载：一份 `VpnService` 在 **DNS 去广告** 与 **mihomo 全隧道代理** 之间互斥接管，另加 **GKD 开屏跳过**。
 
-当前版本 **0.5.1**（`versionCode` 88）。应用显示名 **kdclash**，`applicationId` 仍为 `app.wuad`（老用户可直接覆盖安装）。仅 **arm64-v8a**。
+当前版本 **0.6.0**（`versionCode` 89）。应用显示名 **kdclash**，`applicationId` 仍为 `app.wuad`（老用户可直接覆盖安装）。仅 **arm64-v8a**。
 
 公开时只发本目录 `wuad-android/`，源码对照见 [docs/SOURCE.md](docs/SOURCE.md)。
 
@@ -55,7 +55,9 @@ Android 只能挂一个 VPN。把 AdGuard DNS 保护、FLClash 分流、GKD 开�
 
 Android 只能挂一个 VPN。作者原先同时用 AdGuard DNS、FLClash、GKD，前两个互踢，所以合成这一份侧载应用。
 
-0.5.1 已实现：
+0.6.0 已实现：
+- 代理页对齐 FlClash：`MihomoApi.proxyGroups()` 提供 GLOBAL / 节点选择 / 自动选择三组（真实节点、当前选中、history 延迟；内核未运行时用本地订阅目录合成）；`selectInGroup()` 跨组选择并持久化；`groupDelay()` 分组测速（AUTO 失败回退 PROXY）
+- 配置页对齐 FlClash：`SubItem` 新增 `updatedAt / expireAt / usedBytes / totalBytes`，拉取订阅时解析响应头 `subscription-userinfo`（已用/总量/到期）并持久化；`SubStore.setPrimary(id)` 把订阅设为主配置并置顶
 - 单一常驻通知 + 前台保活（VPN 全隧道 / DNS 去广告 / GKD 待命三种状态，通知栏暂停与恢复，开机恢复）
 - DNS-only 与 VPN 全隧道互斥接管：VPN 关掉 DNS 自动接手，VPN 开启时 DNS-only 暂停
 - VPN 全隧道自带 DNS 与广告规则：mihomo fake-ip + 国内直连解析 + 海外 DoH 走 PROXY，`wuad-dns-ads` 规则集始终挂载

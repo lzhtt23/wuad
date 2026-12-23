@@ -891,4 +891,111 @@ class PriorityLogicTest {
         assertEquals("其他", GkdCats.of("自定义").name)
         assertEquals("其他", GkdCats.of("").name)
     }
+
+    @Test
+    fun subscription_userinfo_parse_and_subitem_json() {
+        val a = SubFetch.SubUserInfo.parse("upload=123; download=456; total=789; expire=1700000000")
+        assertEquals(579L, a.usedBytes)
+        assertEquals(789L, a.totalBytes)
+        assertEquals(1700000000L, a.expireAt)
+
+        // 键大小写不敏感、容错空格、缺项为 0
+        val b = SubFetch.SubUserInfo.parse("  UPLOAD = 10 ;Download=20;total=100 ")
+        assertEquals(30L, b.usedBytes)
+        assertEquals(100L, b.totalBytes)
+        assertEquals(0L, b.expireAt)
+        val c = SubFetch.SubUserInfo.parse("upload=5")
+        assertEquals(5L, c.usedBytes)
+        assertEquals(0L, c.totalBytes)
+        assertEquals(0L, c.expireAt)
+        assertEquals(SubFetch.SubInfo(), SubFetch.SubUserInfo.parse(null))
+        assertEquals(SubFetch.SubInfo(), SubFetch.SubUserInfo.parse(""))
+        // 脏值不崩溃：非法数字按 0，负数归零
+        val e = SubFetch.SubUserInfo.parse("upload=abc; download=-5; total=1e9; expire=1700000000; garbage")
+        assertEquals(SubFetch.SubInfo(0L, 0L, 1700000000L), e)
+
+        // SubItem 元数据 JSON 往返
+        val item = SubItem(
+            "s-1", "主力", "https://a.example/sub",
+            updatedAt = 1700000000123L, expireAt = 1700000000L,
+            usedBytes = 5368709120L, totalBytes = 137438953472L
+        )
+        assertEquals(item, SubItemJson.fromJson(SubItemJson.toJson(item)))
+
+        // 旧数据没有元数据字段：补默认 0
+        val old = SubItemJson.fromJson(
+            org.json.JSONObject("""{"id":"sub","name":"旧","url":"https://old.example/x"}"""), 3
+        )
+        assertEquals(SubItem("sub", "旧", "https://old.example/x"), old)
+        assertEquals(0L, old.updatedAt)
+        assertEquals(0L, old.expireAt)
+        assertEquals(0L, old.usedBytes)
+        assertEquals(0L, old.totalBytes)
+
+        val listRaw = SubItemJson.listToJson(listOf(item, old))
+        assertEquals(listOf(item, old), SubItemJson.listFromJson(listRaw))
+        assertTrue(SubItemJson.listFromJson("").isEmpty())
+        assertTrue(SubItemJson.listFromJson("not json").isEmpty())
+    }
+
+    @Test
+    fun proxy_groups_parse_and_synth() {
+        val root = org.json.JSONObject(
+            """
+            {"proxies":{
+              "GLOBAL":{"type":"Selector","now":"日本 01","all":["日本 01","香港 02","DIRECT","GLOBAL"]},
+              "PROXY":{"type":"Selector","now":"日本 01","all":["日本 01","香港 02","自动选择","DIRECT","REJECT","AUTO"]},
+              "AUTO":{"type":"URLTest","now":"","all":["日本 01","香港 02"]},
+              "日本 01":{"type":"Vless","history":[{"delay":0},{"delay":82}]},
+              "香港 02":{"type":"Trojan","history":[{"delay":120},{"delay":0}]},
+              "自动选择":{"type":"URLTest","all":[]}
+            }}
+            """.trimIndent()
+        )
+        val groups = MihomoApi.parseProxyGroups(root, "香港 02")
+        assertEquals(listOf("GLOBAL", "PROXY", "AUTO"), groups.map { it.key })
+        assertEquals(listOf("GLOBAL", "节点选择", "自动选择"), groups.map { it.name })
+        val global = groups[0]
+        assertEquals("日本 01", global.now)
+        assertEquals(listOf("日本 01", "香港 02"), global.nodes.map { it.name })
+        assertEquals(listOf(82, 120), global.nodes.map { it.delay })
+        assertEquals("Vless", global.nodes[0].type)
+        assertTrue(global.nodes[0].now)
+        assertFalse(global.nodes[1].now)
+        // DIRECT / REJECT / AUTO / 分组壳都被过滤
+        assertEquals(listOf("日本 01", "香港 02"), groups[1].nodes.map { it.name })
+        // AUTO 的 now 为空时回退 Prefs.node
+        assertEquals("香港 02", groups[2].now)
+        assertTrue(groups[2].nodes.first { it.name == "香港 02" }.now)
+        assertEquals("URLTest", groups[2].type)
+
+        // 只返回存在的分组
+        val only = MihomoApi.parseProxyGroups(
+            org.json.JSONObject("""{"proxies":{"PROXY":{"type":"Selector","now":"n1","all":["n1"]},"n1":{"type":"Vmess","history":[]}}}"""),
+            ""
+        )
+        assertEquals(listOf("PROXY"), only.map { it.key })
+        assertEquals(0, only[0].nodes[0].delay)
+
+        // 内核未存活：用本地目录合成 GLOBAL / 节点选择 / 自动选择
+        val cat = listOf(
+            ProxyNode("AUTO", "URLTest", true),
+            ProxyNode("DIRECT", "Direct", false),
+            ProxyNode("日本 01", "Vless", false),
+            ProxyNode("香港 02", "Trojan", false)
+        )
+        val sg = MihomoApi.synthGroups(cat, "香港 02")
+        assertEquals(listOf("GLOBAL", "PROXY", "AUTO"), sg.map { it.key })
+        assertEquals(listOf("日本 01", "香港 02"), sg[1].nodes.map { it.name })
+        assertEquals("香港 02", sg[1].now)
+        assertTrue(sg[1].nodes[1].now)
+        assertFalse(sg[1].nodes[0].now)
+        assertEquals(listOf("日本 01", "香港 02"), sg[2].nodes.map { it.name })
+
+        // 测速候选顺序：GLOBAL → PROXY；AUTO 先 AUTO 失败回退 PROXY
+        assertEquals(listOf("PROXY"), MihomoApi.delayGroupOrder("GLOBAL"))
+        assertEquals(listOf("PROXY"), MihomoApi.delayGroupOrder("PROXY"))
+        assertEquals(listOf("AUTO", "PROXY"), MihomoApi.delayGroupOrder("AUTO"))
+        assertEquals(listOf("Custom", "PROXY"), MihomoApi.delayGroupOrder("Custom"))
+    }
 }

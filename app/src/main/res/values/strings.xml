@@ -9,4 +9,33 @@
     <string name="keepalive_channel">后台保活</string>
     <string name="keepalive_action_pause">暂停防护</string>
     <string name="keepalive_action_resume">恢复防护</string>
+
+    <!-- 启用网络防护前的说明弹窗（系统 VPN 授权前） -->
+    <string name="vpn_primer_title">启用网络防护</string>
+    <string name="vpn_primer_intro">kdclash 需要一次系统 VPN 授权，才能在本机接管 DNS 或全部流量。所有处理都在本机完成，不会上传你的数据。</string>
+    <string name="vpn_primer_point_dns">DNS 去广告：只在 VPN 关闭时拦截广告与跟踪域名，其他流量不经过代理。</string>
+    <string name="vpn_primer_point_vpn">VPN 全隧道：按你的订阅与分流规则转发流量，广告规则照常生效。</string>
+    <string name="vpn_primer_point_scope">授权范围由 Android 系统控制，可随时在系统设置中撤销。</string>
+    <string name="vpn_primer_next_hint">下一步会弹出 Android 的「连接请求」系统窗口，请点「确定」完成授权。若先出现通知权限询问，允许或拒绝都不会影响后续 VPN 授权。</string>
+    <string name="vpn_primer_later">暂不启用</string>
+    <string name="vpn_primer_continue">继续授权</string>
+
+    <!-- 诊断日志（日志页复制/分享，反馈 bug 用） -->
+    <string name="diag_log_row_title">诊断日志</string>
+    <string name="diag_log_row_sub">设备与运行状态、应用事件、系统 logcat 快照</string>
+    <string name="diag_log_view">查看</string>
+    <string name="diag_log_generating">正在生成诊断日志…</string>
+    <string name="diag_log_title">诊断日志</string>
+    <string name="diag_log_desc">可用于反馈 bug，请复制后附在问题里</string>
+    <string name="diag_log_copy">复制全部</string>
+    <string name="diag_log_share">分享</string>
+    <string name="diag_log_close">关闭</string>
+    <string name="diag_log_copied">诊断日志已复制</string>
+    <string name="diag_log_copy_failed">复制失败：%1$s</string>
+    <string name="diag_log_share_title">分享诊断日志</string>
+    <string name="diag_log_share_unavailable">没有可用的分享应用</string>
+    <string name="diag_log_failed">日志生成失败：%1$s</string>
+    <string name="diag_copy_list">复制列表</string>
+    <string name="diag_list_copied">当前列表已复制</string>
+    <string name="diag_list_empty">当前列表为空，无可复制内容</string>
 </resources>

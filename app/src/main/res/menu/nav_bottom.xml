@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:id="@+id/navHome"
-        android:icon="@drawable/ic_nav_home"
-        android:title="首页" />
+        android:id="@+id/navDashboard"
+        android:icon="@drawable/ic_nav_dashboard"
+        android:title="仪表盘" />
     <item
-        android:id="@+id/navNetwork"
-        android:icon="@drawable/ic_nav_network"
-        android:title="网络" />
+        android:id="@+id/navProxy"
+        android:icon="@drawable/ic_nav_proxy"
+        android:title="代理" />
     <item
-        android:id="@+id/navGkd"
-        android:icon="@drawable/ic_nav_gkd"
-        android:title="GKD" />
+        android:id="@+id/navConfig"
+        android:icon="@drawable/ic_nav_config"
+        android:title="配置" />
     <item
-        android:id="@+id/navSettings"
-        android:icon="@drawable/ic_nav_settings"
-        android:title="设置" />
+        android:id="@+id/navTools"
+        android:icon="@drawable/ic_nav_tools"
+        android:title="工具" />
 </menu>

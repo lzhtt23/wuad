@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/gkdTabHome"
+        android:icon="@drawable/ic_nav_dashboard"
+        android:title="首页" />
+    <item
+        android:id="@+id/gkdTabSubs"
+        android:icon="@drawable/ic_nav_config"
+        android:title="订阅" />
+    <item
+        android:id="@+id/gkdTabApps"
+        android:icon="@drawable/ic_stat_click"
+        android:title="应用" />
+    <item
+        android:id="@+id/gkdTabSettings"
+        android:icon="@drawable/ic_nav_settings"
+        android:title="设置" />
+</menu>

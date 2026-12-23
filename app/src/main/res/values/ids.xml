@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 兼容旧调用方的 Tab ID；不再放进 BottomNavigationView 的菜单，避免超过 5 项上限。 -->
+    <!-- 0.6 新版 Dock 的四项：仪表盘 / 代理 / 配置 / 工具 -->
+    <item name="navDashboard" type="id" />
+    <item name="navProxy" type="id" />
+    <item name="navConfig" type="id" />
+    <item name="navTools" type="id" />
+    <!-- 兼容 0.5 及更早的常量/调用方；不再放进 BottomNavigationView 菜单。 -->
+    <item name="navHome" type="id" />
+    <item name="navNetwork" type="id" />
+    <item name="navGkd" type="id" />
+    <item name="navSettings" type="id" />
     <item name="navDns" type="id" />
     <item name="navRoute" type="id" />
 </resources>

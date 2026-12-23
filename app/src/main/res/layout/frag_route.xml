@@ -1,122 +1,114 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
-    android:clipToPadding="false"
-    android:fillViewport="true"
-    android:overScrollMode="ifContentScrolls">
+    android:orientation="vertical">
 
+    <!-- FlClash 配置页顶栏：大标题 + 胶囊（排序 / 资源）+ 圆形添加 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingTop="10dp"
-        android:paddingBottom="20dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp">
+
+        <TextView
+            style="@style/Wuad.PageTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="配置" />
 
         <LinearLayout
-            style="@style/Wuad.SwitchRow">
-            <LinearLayout style="@style/Wuad.SwitchBody">
-                <TextView style="@style/Wuad.SwitchTitle" android:text="VPN 全隧道（配置下发）" />
-                <TextView style="@style/Wuad.SwitchSub" android:text="开启后 mihomo 接管全部流量；关闭则按 DNS 开关交给 DNS-only 或完全退出。" />
-            </LinearLayout>
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/swRoute"
-                style="@style/Wuad.Switch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_tool_capsule"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="2dp">
+
+            <ImageButton
+                android:id="@+id/btnSort"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="排序与批量更新"
+                android:src="@drawable/ic_sort"
+                app:tint="?attr/colorOnSurface" />
+
+            <ImageButton
+                android:id="@+id/btnResources"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="配置资源"
+                android:src="@drawable/ic_folder"
+                app:tint="?attr/colorOnSurface" />
         </LinearLayout>
 
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="Profiles · 订阅" />
-
-        <TextView
-            android:id="@+id/subHint"
-            style="@style/Wuad.Caption"
-            android:layout_marginTop="0dp"
-            android:paddingBottom="8dp" />
-
-        <LinearLayout
-            android:id="@+id/subList"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="12dp">
-
-            <EditText
-                android:id="@+id/subNewName"
-                style="@style/Wuad.Field"
-                android:layout_marginTop="0dp"
-                android:hint="名称" />
-
-            <EditText
-                android:id="@+id/subNewUrl"
-                style="@style/Wuad.Field"
-                android:hint="https://… Clash / mihomo 订阅"
-                android:inputType="textUri" />
-
-            <Button
-                android:id="@+id/btnSubAdd"
-                style="@style/Wuad.RowBtn"
-                android:text="添加订阅" />
-        </LinearLayout>
-
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="资源与分流" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/btnGeo"
-                style="@style/Wuad.NavRow"
-                android:text="Geo 资源" />
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginStart="18dp"
-                android:layout_marginEnd="18dp"
-                android:background="?attr/colorOutline" />
-            <Button
-                android:id="@+id/btnApps"
-                style="@style/Wuad.NavRow"
-                android:text="隧道分应用" />
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginStart="18dp"
-                android:layout_marginEnd="18dp"
-                android:background="?attr/colorOutline" />
-            <Button
-                android:id="@+id/btnIgnoreApps"
-                style="@style/Wuad.NavRow"
-                android:text="不启用的应用" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/ignoreHint"
-            style="@style/Wuad.Caption" />
-
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="分流规则" />
-
-        <include
-            android:id="@+id/rules"
-            layout="@layout/include_rules"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+        <ImageButton
+            android:id="@+id/btnAdd"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_round_button"
+            android:contentDescription="添加配置"
+            android:src="@drawable/ic_plus"
+            app:tint="?attr/colorOnSurface" />
     </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/configList"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:overScrollMode="ifContentScrolls"
+        android:paddingStart="16dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="16dp"
+        android:scrollbars="none" />
+
+    <LinearLayout
+        android:id="@+id/cfgEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="32dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:alpha="0.55"
+            android:contentDescription="空状态"
+            android:src="@drawable/ic_nav_config"
+            app:tint="?attr/colorOnSurfaceVariant" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="还没有配置"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="点右上角 + 添加机场订阅，长按卡片可更新、编辑或删除。"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

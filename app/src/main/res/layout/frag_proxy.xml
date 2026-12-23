@@ -1,155 +1,152 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
-    android:clipToPadding="false"
-    android:fillViewport="true"
-    android:overScrollMode="ifContentScrolls">
+    android:orientation="vertical">
 
+    <!-- FlClash 代理页顶栏：大标题 + 胶囊工具条（搜索 / 定位）+ 圆形溢出菜单 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingTop="10dp"
-        android:paddingBottom="20dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp">
+
+        <TextView
+            style="@style/Wuad.PageTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="代理" />
 
         <LinearLayout
-            android:id="@+id/proxyCard"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_hero"
+            android:background="@drawable/bg_tool_capsule"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="20dp">
+            android:padding="2dp">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:paddingEnd="12dp">
+            <ImageButton
+                android:id="@+id/btnSearch"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="搜索节点"
+                android:src="@drawable/ic_search"
+                app:tint="?attr/colorOnSurface" />
 
-                <TextView
-                    android:id="@+id/vpnPill"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill"
-                    android:drawableStart="@drawable/bg_dot"
-                    android:drawablePadding="6dp"
-                    android:gravity="center_vertical"
-                    android:paddingStart="10dp"
-                    android:paddingTop="5dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="5dp"
-                    android:text="未开启"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/proxyHeadline"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:fontFamily="sans-serif"
-                    android:text="VPN 全隧道"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/proxySub"
-                    style="@style/Wuad.SwitchSub"
-                    android:layout_marginTop="6dp"
-                    android:lineSpacingExtra="2dp" />
-            </LinearLayout>
-
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/swVpn"
-                style="@style/Wuad.Switch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
+            <ImageButton
+                android:id="@+id/btnLocate"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="定位当前节点"
+                android:src="@drawable/ic_locate"
+                app:tint="?attr/colorOnSurface" />
         </LinearLayout>
 
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="出站模式" />
+        <ImageButton
+            android:id="@+id/btnMore"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_round_button"
+            android:contentDescription="更多"
+            android:src="@drawable/ic_more_vert"
+            app:tint="?attr/colorOnSurface" />
+    </LinearLayout>
 
-        <RadioGroup
-            android:id="@+id/modes"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_pill_track"
-            android:orientation="horizontal"
-            android:padding="4dp">
+    <EditText
+        android:id="@+id/searchBox"
+        style="@style/Wuad.Field"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="16dp"
+        android:hint="搜索节点"
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:singleLine="true"
+        android:visibility="gone" />
 
-            <RadioButton
-                android:id="@+id/modeRule"
-                style="@style/Wuad.Segment"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="规则" />
-
-            <RadioButton
-                android:id="@+id/modeGlobal"
-                style="@style/Wuad.Segment"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="全局" />
-
-            <RadioButton
-                android:id="@+id/modeDirect"
-                style="@style/Wuad.Segment"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="直连" />
-        </RadioGroup>
-
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="节点" />
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:clipToPadding="false"
+        android:scrollbars="none">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:id="@+id/groupChips"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp" />
+    </HorizontalScrollView>
 
-            <Button
-                android:id="@+id/btnDelay"
-                style="@style/Wuad.RowBtn"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:text="延迟测试" />
+    <TextView
+        android:id="@+id/groupInfo"
+        style="@style/Wuad.Caption"
+        android:layout_marginTop="8dp"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp" />
 
-            <Button
-                android:id="@+id/btnUpdateSub"
-                style="@style/Wuad.RowBtn"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:text="更新订阅" />
-
-            <Button
-                android:id="@+id/btnAllNodes"
-                style="@style/Wuad.RowBtn"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:text="全部节点" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/proxyHint"
-            style="@style/Wuad.Caption"
-            android:layout_marginBottom="8dp" />
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="2dp"
+        android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/nodeList"
+            android:id="@+id/nodeGrid"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:nestedScrollingEnabled="false"
-            android:overScrollMode="never" />
-    </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:overScrollMode="ifContentScrolls"
+            android:padding="10dp"
+            android:scrollbars="none" />
+
+        <LinearLayout
+            android:id="@+id/proxyEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="32dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:alpha="0.55"
+                android:contentDescription="空状态"
+                android:src="@drawable/ic_nav_proxy"
+                app:tint="?attr/colorOnSurfaceVariant" />
+
+            <TextView
+                android:id="@+id/emptyTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="还没有代理节点"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/emptyDesc"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:text="去「配置」添加订阅后即可选择节点。"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

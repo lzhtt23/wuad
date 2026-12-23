@@ -17,17 +17,8 @@
         android:paddingBottom="24dp">
 
         <TextView
-            style="@style/Wuad.PageTitle"
-            android:text="设置" />
-
-        <TextView
-            style="@style/Wuad.PageKicker"
-            android:layout_marginTop="2dp"
-            android:paddingStart="2dp"
-            android:text="外观 · 保活 · 关于" />
-
-        <TextView
             style="@style/Wuad.Section"
+            android:layout_marginTop="8dp"
             android:text="外观与主题" />
 
         <LinearLayout

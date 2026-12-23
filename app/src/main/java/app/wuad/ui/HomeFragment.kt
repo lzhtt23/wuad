@@ -1,8 +1,6 @@
 package app.wuad.ui
 
-import android.Manifest
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
@@ -10,7 +8,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import app.wuad.BuildConfig
 import app.wuad.R
@@ -34,9 +31,7 @@ class HomeFragment : Fragment(), NetworkAware {
     private val bind get() = _b!!
     private var painting = false
     private var nodeBusy = false
-    private var shownPower = false
     private var entered = false
-    private val notifyPermit = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _b = FragHomeBinding.inflate(inflater, container, false)
@@ -46,7 +41,6 @@ class HomeFragment : Fragment(), NetworkAware {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         // 配置变更重建时，先屏蔽视图状态恢复触发的 checked 回调，避免误改网络开关。
         painting = true
-        if (Build.VERSION.SDK_INT >= 33) notifyPermit.launch(Manifest.permission.POST_NOTIFICATIONS)
         playEntrance()
         // 主电源按钮：开启 = DNS 去广告接管；关闭 = DNS 与 VPN 全部关闭（按状态机收敛到 OFF）。
         bind.swPower.setOnClickListener {
@@ -83,9 +77,9 @@ class HomeFragment : Fragment(), NetworkAware {
             refresh()
         }
         bind.guideWarn.setOnClickListener { startActivity(Intent(requireContext(), GuideActivity::class.java)) }
-        bind.tileDns.setOnClickListener { (activity as? MainActivity)?.openNetwork("dns") }
-        bind.tileRoute.setOnClickListener { (activity as? MainActivity)?.openNetwork("proxy") }
-        bind.tileGkd.setOnClickListener { openLogs("click") }
+        bind.tileDns.setOnClickListener { (activity as? MainActivity)?.openSecondary("dns") }
+        bind.tileRoute.setOnClickListener { (activity as? MainActivity)?.openTab(MainActivity.TAB_PROXY) }
+        bind.tileGkd.setOnClickListener { (activity as? MainActivity)?.openSecondary("gkd") }
         bind.modes.setOnCheckedChangeListener { _, id ->
             if (painting) return@setOnCheckedChangeListener
             Prefs.mode = when (id) {
@@ -98,11 +92,13 @@ class HomeFragment : Fragment(), NetworkAware {
                 activity?.runOnUiThread { refresh() }
             }.start()
         }
-        bind.btnNetwork.setOnClickListener { (activity as? MainActivity)?.openNetwork("overview") }
-        bind.routeRow.setOnClickListener { (activity as? MainActivity)?.openNetwork("proxy") }
-        bind.btnNodes.setOnClickListener { startActivity(Intent(requireContext(), NodesActivity::class.java)) }
+        bind.btnDns.setOnClickListener { (activity as? MainActivity)?.openSecondary("dns") }
+        bind.btnGkd.setOnClickListener { (activity as? MainActivity)?.openSecondary("gkd") }
+        bind.btnProxy.setOnClickListener { (activity as? MainActivity)?.openTab(MainActivity.TAB_PROXY) }
+        bind.routeRow.setOnClickListener { (activity as? MainActivity)?.openTab(MainActivity.TAB_PROXY) }
         bind.btnLogs.setOnClickListener { startActivity(Intent(requireContext(), LogsActivity::class.java)) }
-        bind.btnGuide.setOnClickListener { startActivity(Intent(requireContext(), GuideActivity::class.java)) }
+        bind.btnSettings.setOnClickListener { (activity as? MainActivity)?.openSecondary("settings") }
+        bind.guideWarn.setOnClickListener { startActivity(Intent(requireContext(), GuideActivity::class.java)) }
         if (Prefs.checkOnOpen) {
             Thread {
                 try { RuleUpdater.updateAntiAd(requireContext()) } catch (_: Exception) {}
@@ -162,19 +158,6 @@ class HomeFragment : Fragment(), NetworkAware {
         }
     }
 
-    /** 连接状态变化时，电源按钮给一次很轻的按压反馈。 */
-    private fun pulsePower() {
-        bind.swPower.animate().cancel()
-        bind.swPower.animate()
-            .scaleX(0.92f).scaleY(0.92f)
-            .setDuration(90L)
-            .withEndAction {
-                if (_b == null) return@withEndAction
-                bind.swPower.animate().scaleX(1f).scaleY(1f).setDuration(160L).start()
-            }
-            .start()
-    }
-
     private fun refresh() {
         if (_b == null) return
         val ctx = requireContext()
@@ -187,44 +170,55 @@ class HomeFragment : Fragment(), NetworkAware {
         if (!modeBtn.isChecked) modeBtn.isChecked = true
         val state = NetworkSwitch.state()
         val desired = NetworkSwitch.desired()
+        val paused = Prefs.guardPaused
         val active = app.wuad.vpn.WuadVpnService.running.get() || Prefs.vpnWanted
         val switching = active && state != desired
-        bind.heroTitle.text = when (state) {
-            NetMode.VPN_FULL -> "VPN 接管中"
-            NetMode.DNS_ONLY -> "DNS 接管中"
-            NetMode.OFF -> if (switching) "正在切换…" else "未开启"
+        bind.heroTitle.text = when {
+            paused -> "已暂停"
+            else -> when (state) {
+                NetMode.VPN_FULL -> "VPN 接管中"
+                NetMode.DNS_ONLY -> "DNS 接管中"
+                NetMode.OFF -> if (switching) "正在切换…" else "未开启"
+            }
         }
         bind.heroTitle.setTextColor(
             when {
+                paused -> ctx.getColor(R.color.warn)
                 state != NetMode.OFF -> ctx.getColor(R.color.success)
                 switching -> ctx.getColor(R.color.warn)
                 else -> ctx.themeColor(MR.attr.colorOnSurfaceVariant)
             }
         )
-        bind.heroHeadline.text = when (state) {
-            NetMode.VPN_FULL -> "VPN 全隧道接管中"
-            NetMode.DNS_ONLY -> "本机 DNS 拦截广告"
-            NetMode.OFF -> if (switching) "正在切换接管模式" else "尚未开启网络防护"
+        bind.heroHeadline.text = when {
+            paused -> "防护已暂停"
+            else -> when (state) {
+                NetMode.VPN_FULL -> "VPN 全隧道接管中"
+                NetMode.DNS_ONLY -> "本机 DNS 拦截广告"
+                NetMode.OFF -> if (switching) "正在切换接管模式" else "尚未开启网络防护"
+            }
         }
-        val desc = when (state) {
-            NetMode.VPN_FULL -> {
-                val extra = if (Prefs.dnsOn) "独立 DNS 已暂停，" else "DNS 开关虽然关着，但"
-                "${extra}秋风 + anti-AD 广告规则由 mihomo 内置 DNS 继续生效；GKD 跳过${if (Prefs.skipOn) "已开" else "未开"}。"
+        val desc = when {
+            paused -> "已从通知栏暂停：DNS 与 VPN 均不再接管流量，规则偏好已保留。点击电源按钮或任一接管开关即可恢复防护。"
+            else -> when (state) {
+                NetMode.VPN_FULL -> {
+                    val extra = if (Prefs.dnsOn) "独立 DNS 已暂停，" else "DNS 开关虽然关着，但"
+                    "${extra}秋风 + anti-AD 广告规则由 mihomo 内置 DNS 继续生效；GKD 跳过${if (Prefs.skipOn) "已开" else "未开"}。"
+                }
+                NetMode.DNS_ONLY -> {
+                    "VPN 未开启，DNS-only 隧道独立拦截广告。需要代理时打开 VPN，DNS 会自动让位给 mihomo 规则。"
+                }
+                NetMode.OFF -> "打开 DNS 开关即可去广告；需要代理时再打开 VPN 全隧道。"
             }
-            NetMode.DNS_ONLY -> {
-                "VPN 未开启，DNS-only 隧道独立拦截广告。需要代理时打开 VPN，DNS 会自动让位给 mihomo 规则。"
-            }
-            NetMode.OFF -> "打开 DNS 开关即可去广告；需要代理时再打开 VPN 全隧道。"
         }
         if (bind.heroDesc.text?.toString() != desc) bind.heroDesc.text = desc
-        val powerOn = state != NetMode.OFF || (Prefs.vpnWanted && desired != NetMode.OFF)
-        if (bind.swPower.isChecked != powerOn) {
-            bind.swPower.isChecked = powerOn
-            if (shownPower) pulsePower()
-        }
-        shownPower = true
-        if (bind.swDns.isChecked != Prefs.dnsOn) bind.swDns.isChecked = Prefs.dnsOn
-        if (bind.swVpn.isChecked != Prefs.routeOn) bind.swVpn.isChecked = Prefs.routeOn
+        // FlClash BloomStartToggle：暂停态视为 running=true + suspended=true（显示九瓣曲奇 + wifiOff 图标）。
+        val powerOn = paused || state != NetMode.OFF || (Prefs.vpnWanted && desired != NetMode.OFF)
+        bind.swPower.setState(powerOn, paused)
+        // 暂停态下两枚开关显示为关闭：点任一开关（传 on=true）会清掉 guardPaused 并恢复防护。
+        val dnsShown = Prefs.dnsOn && !paused
+        val vpnShown = Prefs.routeOn && !paused
+        if (bind.swDns.isChecked != dnsShown) bind.swDns.isChecked = dnsShown
+        if (bind.swVpn.isChecked != vpnShown) bind.swVpn.isChecked = vpnShown
         bindingSettled()
         bind.kpiBlock.text = EventStore.today("dns").toString()
         bind.kpiClick.text = EventStore.today("click").toString()

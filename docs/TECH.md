@@ -77,6 +77,22 @@ App 进程
 - 预置规则：GEOSITE gfw→代理、cn→直连，GEOIP private/CN→直连，MATCH→代理。Loyalsoldier 三份默认关。
 - 隧道 IPv6 默认关。嗅探开着，`override-destination` 默认关（不把 fake-ip 改成真 IP 再走 GEOIP）。
 
+## 代理分组与订阅元数据（0.6.0，供 FlClash 风格代理/配置页）
+
+- `core/MihomoApi.kt`：
+  - `data class ProxyGroup(key, name, type, now, nodes)`：`key` 为 `GLOBAL` / `PROXY` / `AUTO`，`name` 为 `GLOBAL` / `节点选择` / `自动选择`，`nodes` 只含真实节点（过滤 DIRECT/REJECT/AUTO/Selector/URLTest 等壳），`ProxyNode.delay` 取 `/proxies` 里该节点 `history` 最后一条正 `delay`（没有则 0）。
+  - `proxyGroups(): List<ProxyGroup>`：mihomo 存活时读 `/proxies`，按 GLOBAL → PROXY → AUTO 返回存在的分组，`now` 取分组实际选中节点（缺失回退 `Prefs.node`）；内核未存活时用 `SubFetch.catalog()` 合成三组（节点集为本地订阅解析出的真实节点，`now = SubFetch.selectedNow()`）。
+  - `selectInGroup(groupKey, name): Boolean`：写 `Prefs.node`；存活且为 PROXY / AUTO / GLOBAL 时先把 PROXY 选到该节点，若 `/proxies` 存在 GLOBAL 再同步选 GLOBAL；其他分组选自身再同步 GLOBAL。任何异常吞掉返回 false，不抛异常；内核未存活时只持久化 `Prefs.node` 并返回 true（下次 `MihomoEngine` 启动按 `Prefs.node` 恢复）。原有 `select()` / `groupOf()` / `visibleNodes()` / `delayGroup()` 行为不变。
+  - `groupDelay(groupKey): Map<String, Int>`：候选分组顺序 `delayGroupOrder()`（GLOBAL→PROXY、PROXY→PROXY、AUTO→AUTO 失败回退 PROXY、其他→自身失败回退 PROXY），全部失败时返回当前分组节点的 `-1` 映射；沿用现有 `delayGroup()`。
+  - 纯逻辑 `parseProxyGroups(root, prefNode)`、`synthGroups(catalog, now)`、`delayGroupOrder(groupKey)` 供 JVM 单测。
+- `core/SubStore.kt`：
+  - `SubItem(id, name, url, updatedAt=0, expireAt=0, usedBytes=0, totalBytes=0)`；`SubItemJson.toJson/fromJson/listToJson/listFromJson` 负责持久化，旧 JSON 缺字段补 0，往返兼容。
+  - `SubStore.setPrimary(id): Boolean` 把订阅移到首位并 persist（`Prefs.subUrl` 指向首位，不删除其他订阅）；`save()` / `persistMeta(item)` 供 SubFetch 回写元数据。
+  - 旧数据没有 `updatedAt` 时：`SubStore.init` 与 `SubFetch.ensureAll` 用已存在的 provider 文件（`mihomo/providers/<id>.yaml`）`lastModified` 回填；没有文件则保持 0（界面显示「从未更新」）。
+- `core/SubFetch.kt`：
+  - `pull(item)` 下载成功（节点数 > 0）后写 `updatedAt = now`，解析响应头 `subscription-userinfo`（键大小写不敏感、容错空格/缺项/脏值：`upload + download = usedBytes`，`total`，`expire` 为 epoch 秒），缺项置 0，并 `SubStore.persistMeta` 落盘；保留 UA 重试、节点计数、YAML 归一化与原子写文件逻辑。解析逻辑为 `SubFetch.SubUserInfo.parse(header)`。
+- 版本 `0.6.0` / `versionCode 89`。
+
 ## 跳过行为
 
 - 订阅默认 [Lin-arm](https://github.com/Lin-arm/GKD_subscription)，国内镜像：ghfast / gitmirror / jsdelivr / ghproxy。
@@ -133,7 +149,7 @@ App 进程
 ## 构建与二进制
 
 - `applicationId`：`app.wuad`
-- 版本：`0.5.1` / `versionCode 88`，应用显示名 kdclash
+- 版本：`0.6.0` / `versionCode 89`，应用显示名 kdclash
 - minSdk 26 / targetSdk 35 / compileSdk 35
 - Kotlin + ViewBinding，无 Compose
 - `fetch_mihomo.py` 只下载官方 gz，解到 `app/src/main/jniLibs/arm64-v8a/libmihomo.so`

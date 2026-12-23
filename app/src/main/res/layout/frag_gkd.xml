@@ -1,202 +1,555 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
-    android:clipToPadding="false"
-    android:fillViewport="true"
-    android:overScrollMode="ifContentScrolls">
+    android:orientation="vertical">
 
-    <LinearLayout
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- ===================== 首页 ===================== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/tabHome"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:overScrollMode="ifContentScrolls">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="20dp">
+
+                <!-- 无障碍警告 / 成功状态卡（未开启 errorContainer，已开启 surface card） -->
+                <LinearLayout
+                    android:id="@+id/a11yCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_warn_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/a11yIcon"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_shield"
+                            app:tint="?attr/colorOnErrorContainer" />
+
+                        <TextView
+                            android:id="@+id/a11yTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="无障碍服务未开启"
+                            android:textColor="?attr/colorOnErrorContainer"
+                            android:textSize="16sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/a11yDesc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="需要开启「kdclash · 跳过引擎」无障碍服务，才能自动点击开屏跳过。点这里去系统设置。"
+                        android:textColor="?attr/colorOnErrorContainer"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <!-- 主开关卡 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="14dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="14dp">
+
+                    <ImageView
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:background="@drawable/bg_icon_badge"
+                        android:contentDescription="@null"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_stat_click"
+                        app:tint="?attr/colorPrimary" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingEnd="8dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="跳过广告"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:lineSpacingExtra="1dp"
+                            android:text="无障碍自动点开屏跳过，同一条 20 秒内不连点"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/swSkip"
+                        style="@style/Wuad.Switch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/Wuad.Section"
+                    android:text="今日概览" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout style="@style/Wuad.Kpi">
+                        <TextView
+                            android:id="@+id/statClicks"
+                            style="@style/Wuad.KpiValue"
+                            android:layout_marginTop="0dp"
+                            android:text="0" />
+                        <TextView style="@style/Wuad.KpiLabel" android:text="今日跳过" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/Wuad.Kpi" android:layout_marginStart="10dp">
+                        <TextView
+                            android:id="@+id/statPreset"
+                            style="@style/Wuad.KpiValue"
+                            android:layout_marginTop="0dp"
+                            android:text="0" />
+                        <TextView style="@style/Wuad.KpiLabel" android:text="预置规则" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/Wuad.Kpi" android:layout_marginStart="10dp">
+                        <TextView
+                            android:id="@+id/statSources"
+                            style="@style/Wuad.KpiValue"
+                            android:layout_marginTop="0dp"
+                            android:text="0" />
+                        <TextView style="@style/Wuad.KpiLabel" android:text="已启用规则源" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    style="@style/Wuad.Section"
+                    android:text="快捷入口" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical">
+
+                    <LinearLayout android:id="@+id/rowRules" style="@style/Wuad.ToolRow">
+                        <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_nav_config" android:contentDescription="规则列表" />
+                        <LinearLayout style="@style/Wuad.ToolText">
+                            <TextView style="@style/Wuad.ToolTitle" android:text="规则列表" />
+                            <TextView android:id="@+id/rulesHint" style="@style/Wuad.ToolSub" android:text="按应用查看，点进下一页" />
+                        </LinearLayout>
+                        <ImageView style="@style/Wuad.ToolArrow" />
+                    </LinearLayout>
+
+                    <View style="@style/Wuad.ToolDivider" />
+
+                    <LinearLayout android:id="@+id/rowIgnoreApps" style="@style/Wuad.ToolRow">
+                        <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_stat_click" android:contentDescription="不启用的应用" />
+                        <LinearLayout style="@style/Wuad.ToolText">
+                            <TextView style="@style/Wuad.ToolTitle" android:text="不启用的应用" />
+                            <TextView android:id="@+id/ignoreHint" style="@style/Wuad.ToolSub" android:text="默认全部启用跳过" />
+                        </LinearLayout>
+                        <ImageView style="@style/Wuad.ToolArrow" />
+                    </LinearLayout>
+
+                    <View style="@style/Wuad.ToolDivider" />
+
+                    <LinearLayout android:id="@+id/rowSubsEntry" style="@style/Wuad.ToolRow">
+                        <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_nav_config" android:contentDescription="在线订阅" />
+                        <LinearLayout style="@style/Wuad.ToolText">
+                            <TextView style="@style/Wuad.ToolTitle" android:text="订阅与规则源" />
+                            <TextView android:id="@+id/subsEntryHint" style="@style/Wuad.ToolSub" android:text="预置规则、在线订阅、内置社区规则源" />
+                        </LinearLayout>
+                        <ImageView style="@style/Wuad.ToolArrow" />
+                    </LinearLayout>
+
+                    <View style="@style/Wuad.ToolDivider" />
+
+                    <LinearLayout android:id="@+id/rowLogs" style="@style/Wuad.ToolRow">
+                        <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_nav_config" android:contentDescription="运行日志" />
+                        <LinearLayout style="@style/Wuad.ToolText">
+                            <TextView style="@style/Wuad.ToolTitle" android:text="运行日志" />
+                            <TextView style="@style/Wuad.ToolSub" android:text="查看跳过与拦截记录" />
+                        </LinearLayout>
+                        <ImageView style="@style/Wuad.ToolArrow" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- ===================== 订阅 ===================== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/tabSubs"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:overScrollMode="ifContentScrolls"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="20dp">
+
+                <TextView
+                    style="@style/Wuad.Section"
+                    android:layout_marginTop="0dp"
+                    android:text="预置 GKD 规则" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/presetLine"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:lineSpacingExtra="2dp"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnPreset"
+                            style="@style/Wuad.RowBtn"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="停用预置" />
+
+                        <Button
+                            android:id="@+id/btnRestore"
+                            style="@style/Wuad.RowBtn"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="恢复预置" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    style="@style/Wuad.Section"
+                    android:text="在线订阅（Lin-arm 默认源）" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="订阅地址"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/subUrlNow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:ellipsize="end"
+                        android:lineSpacingExtra="2dp"
+                        android:maxLines="3"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnEditUrl"
+                            style="@style/Wuad.RowBtn"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="编辑地址" />
+
+                        <Button
+                            android:id="@+id/btnUpdate"
+                            style="@style/Wuad.RowBtn"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="更新规则" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    style="@style/Wuad.Section"
+                    android:text="社区规则源" />
+
+                <TextView
+                    style="@style/Wuad.Caption"
+                    android:layout_marginTop="0dp"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="0dp"
+                    android:paddingBottom="8dp"
+                    android:text="离线快照，开箱可用；新增的三个社区源默认关闭，打开后立即并入规则列表。版权归原作者。" />
+
+                <LinearLayout
+                    android:id="@+id/sourceBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- ===================== 应用 ===================== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/tabApps"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:overScrollMode="ifContentScrolls"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="20dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="全部应用默认启用跳过"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="被排除的应用不会被引擎点击。在下面点「恢复」即可重新启用；也可以到「管理全部应用」逐个开关。"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/Wuad.Section"
+                    android:text="已排除的应用" />
+
+                <LinearLayout
+                    android:id="@+id/excludedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/appsEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:padding="16dp"
+                    android:text="还没有排除任何应用"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="13sp" />
+
+                <TextView
+                    style="@style/Wuad.Section"
+                    android:text="应用管理" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical">
+
+                    <LinearLayout android:id="@+id/rowManageApps" style="@style/Wuad.ToolRow">
+                        <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_nav_dashboard" android:contentDescription="管理全部应用" />
+                        <LinearLayout style="@style/Wuad.ToolText">
+                            <TextView style="@style/Wuad.ToolTitle" android:text="管理全部应用" />
+                            <TextView style="@style/Wuad.ToolSub" android:text="按应用开启或关闭跳过" />
+                        </LinearLayout>
+                        <ImageView style="@style/Wuad.ToolArrow" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- ===================== 设置 ===================== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/tabSettings"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:overScrollMode="ifContentScrolls"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="20dp">
+
+                <TextView
+                    style="@style/Wuad.Section"
+                    android:layout_marginTop="0dp"
+                    android:text="规则分类" />
+
+                <TextView
+                    style="@style/Wuad.Caption"
+                    android:layout_marginTop="0dp"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="0dp"
+                    android:paddingBottom="8dp"
+                    android:text="开着该类全部跟，不用去三千条里点。默认只开开屏广告。单条例外进规则列表。" />
+
+                <LinearLayout
+                    android:id="@+id/catBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="12dp" />
+
+                <TextView
+                    style="@style/Wuad.Section"
+                    android:text="权限与保活" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical">
+
+                    <LinearLayout android:id="@+id/rowA11ySettings" style="@style/Wuad.ToolRow">
+                        <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_shield" android:contentDescription="无障碍服务" />
+                        <LinearLayout style="@style/Wuad.ToolText">
+                            <TextView style="@style/Wuad.ToolTitle" android:text="无障碍服务" />
+                            <TextView style="@style/Wuad.ToolSub" android:text="打开系统无障碍设置确认或开启「kdclash · 跳过引擎」" />
+                        </LinearLayout>
+                        <ImageView style="@style/Wuad.ToolArrow" />
+                    </LinearLayout>
+
+                    <View style="@style/Wuad.ToolDivider" />
+
+                    <LinearLayout android:id="@+id/rowKeepAlive" style="@style/Wuad.ToolRow">
+                        <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_nav_settings" android:contentDescription="通知与保活" />
+                        <LinearLayout style="@style/Wuad.ToolText">
+                            <TextView style="@style/Wuad.ToolTitle" android:text="通知与保活" />
+                            <TextView style="@style/Wuad.ToolSub" android:text="常驻通知与一加后台设置说明" />
+                        </LinearLayout>
+                        <ImageView style="@style/Wuad.ToolArrow" />
+                    </LinearLayout>
+
+                    <View style="@style/Wuad.ToolDivider" />
+
+                    <LinearLayout android:id="@+id/rowLogsSettings" style="@style/Wuad.ToolRow">
+                        <ImageView style="@style/Wuad.ToolIcon" android:src="@drawable/ic_nav_config" android:contentDescription="运行日志" />
+                        <LinearLayout style="@style/Wuad.ToolText">
+                            <TextView style="@style/Wuad.ToolTitle" android:text="运行日志" />
+                            <TextView style="@style/Wuad.ToolSub" android:text="查看跳过与拦截记录" />
+                        </LinearLayout>
+                        <ImageView style="@style/Wuad.ToolArrow" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </FrameLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/colorOutline" />
+
+    <!-- GKD 原版风格：首页 / 订阅 / 应用 / 设置 -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/gkdNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="24dp">
-
-        <TextView
-            style="@style/Wuad.PageTitle"
-            android:text="GKD" />
-
-        <TextView
-            style="@style/Wuad.PageKicker"
-            android:layout_marginTop="2dp"
-            android:paddingStart="2dp"
-            android:text="开屏跳过 · 无障碍自动点击" />
-
-        <LinearLayout
-            android:id="@+id/gkdHero"
-            style="@style/Wuad.SwitchRow"
-            android:layout_marginTop="16dp">
-            <LinearLayout style="@style/Wuad.SwitchBody">
-                <TextView style="@style/Wuad.SwitchTitle" android:text="跳过广告" />
-                <TextView style="@style/Wuad.SwitchSub" android:text="无障碍按需点开屏「跳过」，同一条 20 秒内不连点" />
-            </LinearLayout>
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/swSkip"
-                style="@style/Wuad.Switch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/a11yLine"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_banner"
-            android:padding="14dp"
-            android:text="无障碍未开"
-            android:textColor="@color/warn"
-            android:textSize="13sp" />
-
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="内置社区规则" />
-
-        <TextView
-            style="@style/Wuad.Caption"
-            android:layout_marginTop="0dp"
-            android:paddingBottom="8dp"
-            android:text="离线快照，开箱可用；新增的三个社区源默认关闭，打开后立即并入规则列表。版权归原作者。" />
-
-        <LinearLayout
-            android:id="@+id/sourceBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:paddingStart="18dp"
-            android:paddingEnd="12dp" />
-
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="分类（正式 GKD）" />
-
-        <TextView
-            style="@style/Wuad.Caption"
-            android:layout_marginTop="0dp"
-            android:paddingBottom="8dp"
-            android:text="开着该类全部跟，不用去三千条里点。默认只开开屏广告。单条例外进规则列表。" />
-
-        <LinearLayout
-            android:id="@+id/catBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:paddingStart="18dp"
-            android:paddingEnd="12dp" />
-
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="应用" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical">
-            <Button
-                android:id="@+id/btnIgnoreApps"
-                style="@style/Wuad.NavRow"
-                android:text="不启用的应用" />
-        </LinearLayout>
-        <TextView
-            android:id="@+id/ignoreHint"
-            style="@style/Wuad.Caption" />
-
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="在线订阅（Lin-arm 默认源）" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="14dp">
-
-            <TextView
-                android:id="@+id/presetLine"
-                style="@style/Wuad.Caption"
-                android:layout_marginTop="0dp"
-                android:paddingStart="0dp"
-                android:paddingEnd="0dp"
-                android:paddingBottom="6dp" />
-
-            <EditText
-                android:id="@+id/url"
-                style="@style/Wuad.Field"
-                android:layout_marginTop="0dp"
-                android:hint="GKD 订阅地址"
-                android:inputType="textUri" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:orientation="horizontal">
-                <Button
-                    android:id="@+id/btnSaveUrl"
-                    style="@style/Wuad.RowBtn"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:text="保存地址" />
-                <Button
-                    android:id="@+id/btnUpdate"
-                    style="@style/Wuad.RowBtn"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:text="更新规则" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-                <Button
-                    android:id="@+id/btnPreset"
-                    style="@style/Wuad.RowBtn"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:text="停用预置" />
-                <Button
-                    android:id="@+id/btnRestore"
-                    style="@style/Wuad.RowBtn"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:text="恢复预置" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <TextView
-            style="@style/Wuad.Section"
-            android:text="规则" />
-
-        <LinearLayout
-            android:id="@+id/btnRules"
-            style="@style/Wuad.SwitchRow"
-            android:background="@drawable/bg_card"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?android:attr/selectableItemBackground">
-            <LinearLayout style="@style/Wuad.SwitchBody">
-                <TextView style="@style/Wuad.SwitchTitle" android:text="规则列表" />
-                <TextView
-                    android:id="@+id/rulesHint"
-                    style="@style/Wuad.SwitchSub"
-                    android:text="按应用查看，点进下一页" />
-            </LinearLayout>
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:contentDescription="打开规则列表"
-                android:src="@drawable/ic_chevron"
-                app:tint="?attr/colorOnSurfaceVariant" />
-        </LinearLayout>
-    </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+        android:background="?attr/colorSurfaceContainer"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
+        app:elevation="0dp"
+        app:itemActiveIndicatorStyle="@style/Wuad.NavIndicator"
+        app:itemIconSize="22dp"
+        app:itemIconTint="@color/nav_item"
+        app:itemRippleColor="?attr/colorPrimaryContainer"
+        app:itemTextColor="@color/nav_item"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/gkd_bottom" />
+</LinearLayout>

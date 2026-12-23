@@ -19,6 +19,35 @@ import java.util.zip.InflaterInputStream
 object SubFetch {
     private lateinit var app: Context
 
+    /** 订阅响应头 `subscription-userinfo` 的解析结果（流量字节 / 到期 epoch 秒；未知为 0）。 */
+    data class SubInfo(val usedBytes: Long = 0, val totalBytes: Long = 0, val expireAt: Long = 0)
+
+    /** 解析 `upload=123; download=456; total=789; expire=1700000000`：键大小写不敏感、容错空格/缺项/脏值。 */
+    object SubUserInfo {
+        fun parse(header: String?): SubInfo {
+            if (header.isNullOrBlank()) return SubInfo()
+            var upload = 0L
+            var download = 0L
+            var total = 0L
+            var expire = 0L
+            header.split(';', ',').forEach { part ->
+                val kv = part.split('=', limit = 2)
+                if (kv.size != 2) return@forEach
+                val k = kv[0].trim().lowercase()
+                val v = kv[1].trim().toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+                when (k) {
+                    "upload" -> upload = v
+                    "download" -> download = v
+                    "total" -> total = v
+                    "expire" -> expire = v
+                }
+            }
+            return SubInfo(usedBytes = upload + download, totalBytes = total, expireAt = expire)
+        }
+    }
+
+    private data class Downloaded(val bytes: ByteArray, val headers: Map<String, String>)
+
     val userAgents = listOf(
         "clash.meta",
         "FlClash/0.8.90 clash-verge/v1.6.6 Platform/android",
@@ -43,7 +72,13 @@ object SubFetch {
         if (!::app.isInitialized) return
         SubStore.all().forEach { item ->
             val f = file(item.id)
-            if (f.exists() && countNodes(f.readText()) > 0) return@forEach
+            if (f.exists() && countNodes(f.readText()) > 0) {
+                if (item.updatedAt == 0L) {
+                    item.updatedAt = f.lastModified()
+                    try { SubStore.persistMeta(item) } catch (_: Exception) {}
+                }
+                return@forEach
+            }
             try {
                 pull(item)
             } catch (e: Exception) {
@@ -56,21 +91,36 @@ object SubFetch {
         if (!::app.isInitialized) throw IllegalStateException("订阅模块没初始化")
         var last = "空响应"
         for (ua in userAgents) {
-            val raw = try {
+            val got = try {
                 download(item.url, ua)
             } catch (e: Exception) {
                 last = e.message ?: "下载失败"
                 continue
             }
+            val raw = got.bytes
             val yaml = normalize(raw)
             val n = countNodes(yaml)
             if (n > 0) {
                 write(item.id, yaml)
+                applyMeta(item, got.headers)
                 return n
             }
             last = "内容不像节点（换 UA 再试）"
         }
         throw IllegalStateException(last)
+    }
+
+    /** 拉取成功：updatedAt=now；解析 subscription-userinfo 写入 used/total/expire 并持久化。 */
+    private fun applyMeta(item: SubItem, headers: Map<String, String>) {
+        val info = SubUserInfo.parse(headers["subscription-userinfo"])
+        item.updatedAt = System.currentTimeMillis()
+        item.usedBytes = info.usedBytes
+        item.totalBytes = info.totalBytes
+        item.expireAt = info.expireAt
+        try {
+            SubStore.persistMeta(item)
+        } catch (_: Exception) {
+        }
     }
 
     fun normalize(raw: ByteArray): String {
@@ -271,7 +321,7 @@ object SubFetch {
         dest.writeText("proxies: []\n")
     }
 
-    private fun download(url: String, ua: String): ByteArray {
+    private fun download(url: String, ua: String): Downloaded {
         val target = authTarget(url)
         val conn = (open(target.first).apply {
             connectTimeout = 15000
@@ -287,7 +337,14 @@ object SubFetch {
             val bytes = conn.inputStream.use { it.readBytes() }
             if (bytes.isEmpty()) throw IllegalStateException("HTTP $code 空包")
             if (bytes.size > 8 * 1024 * 1024) throw IllegalStateException("订阅超过 8MB")
-            return bytes
+            val headers = HashMap<String, String>()
+            try {
+                conn.headerFields.forEach { (k, v) ->
+                    if (k != null && v != null && v.isNotEmpty()) headers[k.lowercase()] = v.joinToString(", ")
+                }
+            } catch (_: Exception) {
+            }
+            return Downloaded(bytes, headers)
         } finally {
             conn.disconnect()
         }
